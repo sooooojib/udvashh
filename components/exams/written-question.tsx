@@ -3,6 +3,8 @@
 import * as React from "react";
 import { LatexRenderer } from "./latex-renderer";
 import { formatSolution } from "@/lib/format-solution";
+import { layoutSolution } from "@/lib/solution-layout";
+import { SolutionTable } from "./solution-line";
 import { cn } from "@/lib/utils";
 import { Award } from "lucide-react";
 
@@ -97,6 +99,24 @@ export function repeatsQuestion(solution?: string | null, question?: string | nu
   return Boolean(start) && letters(solution).slice(0, 400).includes(start);
 }
 
+/** Question text, with "A | B | C" rows drawn as a real table */
+function QuestionText({ text, className }: { text: string; className?: string }) {
+  const formatted = formatSolution(text);
+  const rows = layoutSolution(formatted.split(/\n+/)).filter((line) => line.kind === "table");
+  if (rows.length < 2) return <LatexRenderer content={formatted} as="div" className={className} />;
+
+  const before = formatted.slice(0, formatted.indexOf(rows[0].body)).trim();
+  const last = rows[rows.length - 1].body;
+  const after = formatted.slice(formatted.lastIndexOf(last) + last.length).trim();
+  return (
+    <div className="space-y-3">
+      {before && <LatexRenderer content={before} as="div" className={className} />}
+      <SolutionTable rows={rows} />
+      {after && <LatexRenderer content={after} as="div" className={className} />}
+    </div>
+  );
+}
+
 export function WrittenQuestionRenderer({
   content,
   className,
@@ -110,9 +130,8 @@ export function WrittenQuestionRenderer({
   // If there's only 1 block with no mark, render directly with LatexRenderer
   if (blocks.length === 1 && !blocks[0].mark) {
     return (
-      <LatexRenderer
-        content={formatSolution(blocks[0].text)}
-        as="div"
+      <QuestionText
+        text={blocks[0].text}
         className={cn(
           "text-sm sm:text-base md:text-lg leading-relaxed text-[#27272A] dark:text-[#E8EDF0] whitespace-pre-wrap",
           className
@@ -135,9 +154,8 @@ export function WrittenQuestionRenderer({
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-4">
               {/* Sub-question Text */}
               <div className="flex-1 min-w-0">
-                <LatexRenderer
-                  content={formatSolution(block.text)}
-                  as="div"
+                <QuestionText
+                  text={block.text}
                   className="text-sm sm:text-base md:text-lg leading-relaxed text-[#27272A] dark:text-[#E8EDF0] whitespace-pre-wrap font-normal"
                 />
               </div>

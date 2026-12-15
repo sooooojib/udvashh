@@ -725,6 +725,7 @@ export function ExamModal({
                         <InterLineSolution
                           examId={exam.id}
                           questionNumber={q.number || idx + 1}
+                          question={q.content || q.question}
                           solution={q.solution}
                           solutionImages={q.solutionImages}
                           isAdmin={canUpload}

@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { formatSolution } from "@/lib/format-solution";
-import { LatexRenderer } from "./latex-renderer";
+import { layoutSolution } from "@/lib/solution-layout";
+import { SolutionLineView, SolutionTable, lineGap } from "./solution-line";
 import { ResizableExamImage, compressImageToWebP } from "./exam-image-dropzone";
 import { parseImageMeta, buildImageUrlWithMeta } from "@/lib/exam-image-meta";
 import { X } from "lucide-react";
@@ -12,6 +13,8 @@ interface InterLineSolutionProps {
   examId: string;
   questionNumber: number;
   solution?: string | null;
+  /** Written exams: the question, so it can be told apart from the answer */
+  question?: string | null;
   solutionImages?: string[];
   isAdmin?: boolean;
   onImageAdded: (imageUrl: string) => void;
@@ -23,6 +26,7 @@ export function InterLineSolution({
   examId,
   questionNumber,
   solution,
+  question,
   solutionImages = [],
   isAdmin = false,
   onImageAdded,
@@ -57,6 +61,8 @@ export function InterLineSolution({
       .map((l) => l.trim().replace(/__MATH_NL__/g, "\n"))
       .filter(Boolean);
   }, [solution]);
+
+  const layout = React.useMemo(() => layoutSolution(lines, question), [lines, question]);
 
   // Group images by their assigned line slot index
   const imagesBySlot = React.useMemo(() => {
@@ -184,10 +190,23 @@ export function InterLineSolution({
 
   const totalSlots = lines.length + 1;
 
+  // Table rows are drawn together from their first row. A photo between two rows splits the table.
+  const continuesTable = (idx: number) =>
+    idx > 0 &&
+    layout[idx]?.kind === "table" &&
+    !layout[idx].isHeader &&
+    layout[idx - 1].kind === "table" &&
+    !imagesBySlot.has(idx);
+  const tableRowsFrom = (idx: number) => {
+    let end = idx + 1;
+    while (end < lines.length && continuesTable(end)) end++;
+    return layout.slice(idx, end);
+  };
+
   return (
     <div className="relative">
       {/* ── Inter-Line Flow: Lines of Text Interleaved with Diagrams ── */}
-      <div className="space-y-1">
+      <div>
         {Array.from({ length: totalSlots }).map((_, slotIdx) => {
           const hasImagesAtSlot = imagesBySlot.has(slotIdx);
           const isLineBelow = slotIdx < lines.length;
@@ -222,13 +241,13 @@ export function InterLineSolution({
               )}
 
               {/* ── Line of Text / Mathematical Derivation Step ── */}
-              {isLineBelow && (
-                <div className="py-0.5 leading-relaxed text-[#27272A]/85 dark:text-[#C9D1D9]">
-                  <LatexRenderer
-                    content={lines[slotIdx]}
-                    as="div"
-                    className="text-sm sm:text-base whitespace-pre-wrap"
-                  />
+              {isLineBelow && !continuesTable(slotIdx) && (
+                <div className={lineGap(layout[slotIdx], layout[slotIdx - 1])}>
+                  {layout[slotIdx].kind === "table" ? (
+                    <SolutionTable rows={tableRowsFrom(slotIdx)} />
+                  ) : (
+                    <SolutionLineView line={layout[slotIdx]} />
+                  )}
                 </div>
               )}
             </React.Fragment>
