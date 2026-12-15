@@ -91,14 +91,16 @@ let cachedDbExams: ExamItem[] | null = null;
 export function getAllExams(): ExamItem[] {
   if (cachedExams) return cachedExams;
 
-  cachedExams = (rawExams as any[]).map((e, index) => {
+  cachedExams = (rawExams as any[]).map((e) => {
     const title = (e.title || "Exam").replace(/^Live\s*\n?/i, "").trim();
     const type = e.type === "Written" ? "Written" : "MCQ";
     const category = getExamCategory(title, type);
     const subject = getExamSubject(title);
 
     return {
-      id: `exam-${index + 1}`,
+      // Stored in exams.json. Never derive from array position: new exams are
+      // added at the top, which would shift every ID and break saved attempts.
+      id: e.id,
       title,
       type,
       category,

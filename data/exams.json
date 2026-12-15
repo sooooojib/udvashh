@@ -1,5 +1,6 @@
 [
   {
+    "id": "exam-1",
     "title": "Progressive Weekly Live Exam-24",
     "type": "MCQ",
     "duration": "1 h",
@@ -1319,6 +1320,7 @@
     ]
   },
   {
+    "id": "exam-2",
     "title": "Daily Live Exam English Language-09",
     "type": "MCQ",
     "duration": "15 min",
@@ -1719,6 +1721,7 @@
     ]
   },
   {
+    "id": "exam-3",
     "title": "Daily Live Exam Computer-04",
     "type": "MCQ",
     "duration": "15 min",
@@ -2119,6 +2122,7 @@
     ]
   },
   {
+    "id": "exam-4",
     "title": "Daily Live Exam Math-08",
     "type": "MCQ",
     "duration": "25 min",
@@ -2534,6 +2538,7 @@
     ]
   },
   {
+    "id": "exam-5",
     "title": "Progressive Weekly Live Exam-23",
     "type": "MCQ",
     "duration": "1 h",
@@ -3920,6 +3925,7 @@
     ]
   },
   {
+    "id": "exam-6",
     "title": "Daily Live Exam Mental Ability-04",
     "type": "MCQ",
     "duration": "20 min",
@@ -4342,6 +4348,7 @@
     ]
   },
   {
+    "id": "exam-7",
     "title": "Written Biweekly Live Exam-11",
     "type": "Written",
     "duration": "3 h",
@@ -4430,6 +4437,7 @@
     ]
   },
   {
+    "id": "exam-8",
     "title": "Daily Live Exam General Science-07",
     "type": "MCQ",
     "dateTime": "21 Sep, 2026 12:00 AM to 22 Sep, 2026 08:00 AM",
@@ -4836,6 +4844,7 @@
     ]
   },
   {
+    "id": "exam-9",
     "title": "Daily Live Exam Bangladesh Affairs-11",
     "type": "MCQ",
     "dateTime": "20 Sep, 2026 12:00 AM to 21 Sep, 2026 08:00 AM",
@@ -5245,6 +5254,7 @@
     ]
   },
   {
+    "id": "exam-10",
     "title": "Progressive Weekly Live Exam-22",
     "type": "MCQ",
     "dateTime": "19 Sep, 2026 12:00 AM to 20 Sep, 2026 08:00 AM",
@@ -6570,6 +6580,7 @@
     ]
   },
   {
+    "id": "exam-11",
     "title": "Daily Live Exam Bangladesh Affairs-10",
     "type": "MCQ",
     "dateTime": "18 Sep, 2026 12:00 AM to 19 Sep, 2026 08:00 AM",
@@ -6982,6 +6993,7 @@
     ]
   },
   {
+    "id": "exam-12",
     "title": "Daily Live Exam English Language-08",
     "type": "MCQ",
     "dateTime": "17 Sep, 2026 12:00 AM to 18 Sep, 2026 08:00 AM",
@@ -7382,6 +7394,7 @@
     ]
   },
   {
+    "id": "exam-13",
     "title": "Daily Live Exam Bangla Literature-08",
     "type": "MCQ",
     "dateTime": "16 Sep, 2026 12:00 AM to 17 Sep, 2026 08:00 AM",
@@ -7788,6 +7801,7 @@
     ]
   },
   {
+    "id": "exam-14",
     "title": "Progressive Weekly Live Exam-21",
     "type": "MCQ",
     "dateTime": "15 Sep, 2026 12:00 AM to 16 Sep, 2026 08:00 AM",
@@ -9113,6 +9127,7 @@
     ]
   },
   {
+    "id": "exam-15",
     "title": "Daily Live Exam Bangla Language-05",
     "type": "MCQ",
     "dateTime": "14 Sep, 2026 12:00 AM to 15 Sep, 2026 08:00 AM",
@@ -9519,6 +9534,7 @@
     ]
   },
   {
+    "id": "exam-16",
     "title": "Written Biweekly Live Exam-10",
     "type": "Written",
     "dateTime": "13 Sep, 2026 12:00 AM to 14 Sep, 2026 08:00 AM",
@@ -9660,6 +9676,7 @@
     ]
   },
   {
+    "id": "exam-17",
     "title": "Daily Live Exam International Affairs-09",
     "type": "MCQ",
     "dateTime": "12 Sep, 2026 12:00 AM to 13 Sep, 2026 08:00 AM",
@@ -10060,6 +10077,7 @@
     ]
   },
   {
+    "id": "exam-18",
     "title": "Daily Live Exam Bangla Literature-07",
     "type": "MCQ",
     "dateTime": "11 Sep, 2026 12:00 AM to 12 Sep, 2026 08:00 AM",
@@ -10460,6 +10478,7 @@
     ]
   },
   {
+    "id": "exam-19",
     "title": "Progressive Weekly Live Exam-20",
     "type": "MCQ",
     "dateTime": "10 Sep, 2026 12:00 AM to 11 Sep, 2026 08:00 AM",
@@ -11773,6 +11792,7 @@
     ]
   },
   {
+    "id": "exam-20",
     "title": "Daily Live Exam English Language-07",
     "type": "MCQ",
     "dateTime": "9 Sep, 2026 12:00 AM to 10 Sep, 2026 08:00 AM",
@@ -12173,6 +12193,7 @@
     ]
   },
   {
+    "id": "exam-21",
     "title": "Daily Live Exam Bangladesh Affairs-09",
     "type": "MCQ",
     "dateTime": "8 Sep, 2026 12:00 AM to 9 Sep, 2026 08:00 AM",
@@ -12582,6 +12603,7 @@
     ]
   },
   {
+    "id": "exam-22",
     "title": "Daily Live Exam English Literature-03",
     "type": "MCQ",
     "dateTime": "7 Sep, 2026 12:00 AM to 8 Sep, 2026 08:00 AM",
@@ -12982,6 +13004,7 @@
     ]
   },
   {
+    "id": "exam-23",
     "title": "Progressive Weekly Live Exam-19",
     "type": "MCQ",
     "dateTime": "6 Sep, 2026 12:00 AM to 7 Sep, 2026 08:00 AM",
@@ -14295,6 +14318,7 @@
     ]
   },
   {
+    "id": "exam-24",
     "title": "Daily Live Exam International Affairs-08",
     "type": "MCQ",
     "dateTime": "5 Sep, 2026 12:00 AM to 6 Sep, 2026 08:00 AM",
@@ -14695,6 +14719,7 @@
     ]
   },
   {
+    "id": "exam-25",
     "title": "Written Biweekly Live Exam-09",
     "type": "Written",
     "dateTime": "4 Sep, 2026 12:00 AM to 5 Sep, 2026 08:00 AM",
@@ -14828,6 +14853,7 @@
     ]
   },
   {
+    "id": "exam-26",
     "title": "Daily Live Exam Math-07",
     "type": "MCQ",
     "dateTime": "3 Sep, 2026 12:00 AM to 4 Sep, 2026 08:00 AM",
@@ -15228,6 +15254,7 @@
     ]
   },
   {
+    "id": "exam-27",
     "title": "Daily Live Exam English Language-06",
     "type": "MCQ",
     "dateTime": "2 Sep, 2026 12:00 AM to 3 Sep, 2026 08:00 AM",
@@ -15628,6 +15655,7 @@
     ]
   },
   {
+    "id": "exam-28",
     "title": "Progressive Weekly Live Exam-18",
     "type": "MCQ",
     "dateTime": "1 Sep, 2026 12:00 AM to 2 Sep, 2026 08:00 AM",
@@ -16938,6 +16966,7 @@
     ]
   },
   {
+    "id": "exam-29",
     "title": "Daily Live Exam Bangladesh Affairs-08",
     "type": "MCQ",
     "dateTime": "31 Aug, 2026 12:00 AM to 32 Aug, 2026 08:00 AM",
@@ -17344,6 +17373,7 @@
     ]
   },
   {
+    "id": "exam-30",
     "title": "Daily Live Exam International Affairs-07",
     "type": "MCQ",
     "dateTime": "30 Aug, 2026 12:00 AM to 31 Aug, 2026 08:00 AM",
@@ -17750,6 +17780,7 @@
     ]
   },
   {
+    "id": "exam-31",
     "title": "Daily Live Exam Math-06",
     "type": "MCQ",
     "dateTime": "29 Aug, 2026 12:00 AM to 30 Aug, 2026 08:00 AM",
@@ -18150,6 +18181,7 @@
     ]
   },
   {
+    "id": "exam-32",
     "title": "Progressive Weekly Live Exam-17",
     "type": "MCQ",
     "dateTime": "28 Aug, 2026 12:00 AM to 29 Aug, 2026 08:00 AM",
@@ -19517,6 +19549,7 @@
     ]
   },
   {
+    "id": "exam-33",
     "title": "Daily Live Exam Bangla Literature-06",
     "type": "MCQ",
     "dateTime": "26 Aug, 2026 12:00 AM to 27 Aug, 2026 08:00 AM",
@@ -19917,6 +19950,7 @@
     ]
   },
   {
+    "id": "exam-34",
     "title": "Written Biweekly Live Exam-08",
     "type": "Written",
     "dateTime": "25 Aug, 2026 12:00 AM to 26 Aug, 2026 08:00 AM",
@@ -20086,6 +20120,7 @@
     ]
   },
   {
+    "id": "exam-35",
     "title": "Daily Live Exam General Science-06",
     "type": "MCQ",
     "dateTime": "24 Aug, 2026 12:00 AM to 25 Aug, 2026 08:00 AM",
@@ -20510,6 +20545,7 @@
     ]
   },
   {
+    "id": "exam-36",
     "title": "Daily Live Exam Mental Ability-03",
     "type": "MCQ",
     "dateTime": "23 Aug, 2026 12:00 AM to 24 Aug, 2026 08:00 AM",
@@ -20952,6 +20988,7 @@
     ]
   },
   {
+    "id": "exam-37",
     "title": "Progressive Weekly Live Exam-16",
     "type": "MCQ",
     "dateTime": "22 Aug, 2026 12:00 AM to 23 Aug, 2026 08:00 AM",
@@ -22283,6 +22320,7 @@
     ]
   },
   {
+    "id": "exam-38",
     "title": "Daily Live Exam Bangla Language-04",
     "type": "MCQ",
     "dateTime": "20 Aug, 2026 12:00 AM to 21 Aug, 2026 08:00 AM",
@@ -22683,6 +22721,7 @@
     ]
   },
   {
+    "id": "exam-39",
     "title": "Daily Live Exam Computer-03",
     "type": "MCQ",
     "dateTime": "19 Aug, 2026 12:00 AM to 20 Aug, 2026 08:00 AM",
@@ -23101,6 +23140,7 @@
     ]
   },
   {
+    "id": "exam-40",
     "title": "Daily Live Exam Math-05",
     "type": "MCQ",
     "dateTime": "18 Aug, 2026 12:00 AM to 19 Aug, 2026 08:00 AM",
@@ -23504,6 +23544,7 @@
     ]
   },
   {
+    "id": "exam-41",
     "title": "Progressive Weekly Live Exam-15",
     "type": "MCQ",
     "dateTime": "17 Aug, 2026 12:00 AM to 18 Aug, 2026 08:00 AM",
@@ -24820,6 +24861,7 @@
     ]
   },
   {
+    "id": "exam-42",
     "title": "Daily Live Exam Bangladesh Affairs-07",
     "type": "MCQ",
     "dateTime": "15 Aug, 2026 12:00 AM to 16 Aug, 2026 08:00 AM",
@@ -25220,6 +25262,7 @@
     ]
   },
   {
+    "id": "exam-43",
     "title": "Written Biweekly Live Exam-07",
     "type": "Written",
     "dateTime": "14 Aug, 2026 12:00 AM to 15 Aug, 2026 08:00 AM",
@@ -25379,6 +25422,7 @@
     ]
   },
   {
+    "id": "exam-44",
     "title": "Daily Live Exam General Science-05",
     "type": "MCQ",
     "dateTime": "13 Aug, 2026 12:00 AM to 14 Aug, 2026 08:00 AM",
@@ -25782,6 +25826,7 @@
     ]
   },
   {
+    "id": "exam-45",
     "title": "Daily Live Exam English Language-05",
     "type": "MCQ",
     "dateTime": "12 Aug, 2026 12:00 AM to 13 Aug, 2026 08:00 AM",
@@ -26182,6 +26227,7 @@
     ]
   },
   {
+    "id": "exam-46",
     "title": "Progressive Weekly Live Exam-14",
     "type": "MCQ",
     "dateTime": "11 Aug, 2026 12:00 AM to 12 Aug, 2026 08:00 AM",
@@ -27501,6 +27547,7 @@
     ]
   },
   {
+    "id": "exam-47",
     "title": "Daily Live Exam Bangla Literature-05",
     "type": "MCQ",
     "dateTime": "9 Aug, 2026 12:00 AM to 10 Aug, 2026 08:00 AM",
@@ -27904,6 +27951,7 @@
     ]
   },
   {
+    "id": "exam-48",
     "title": "Daily Live Exam International Affairs-06",
     "type": "MCQ",
     "dateTime": "8 Aug, 2026 12:00 AM to 9 Aug, 2026 08:00 AM",
@@ -28307,6 +28355,7 @@
     ]
   },
   {
+    "id": "exam-49",
     "title": "Daily Live Exam Bangla Language-03",
     "type": "MCQ",
     "dateTime": "7 Aug, 2026 12:00 AM to 8 Aug, 2026 08:00 AM",
@@ -28707,6 +28756,7 @@
     ]
   },
   {
+    "id": "exam-50",
     "title": "Progressive Weekly Live Exam-13",
     "type": "MCQ",
     "dateTime": "6 Aug, 2026 12:00 AM to 7 Aug, 2026 08:00 AM",
@@ -30026,6 +30076,7 @@
     ]
   },
   {
+    "id": "exam-51",
     "title": "Daily Live Exam International Affairs-05",
     "type": "MCQ",
     "dateTime": "4 Aug, 2026 12:00 AM to 5 Aug, 2026 08:00 AM",
@@ -30426,6 +30477,7 @@
     ]
   },
   {
+    "id": "exam-52",
     "title": "Written Biweekly Live Exam-06",
     "type": "Written",
     "dateTime": "3 Aug, 2026 12:00 AM to 4 Aug, 2026 08:00 AM",
@@ -30517,6 +30569,7 @@
     ]
   },
   {
+    "id": "exam-53",
     "title": "Daily Live Exam English Language-04",
     "type": "MCQ",
     "dateTime": "2 Aug, 2026 12:00 AM to 3 Aug, 2026 08:00 AM",
@@ -30917,6 +30970,7 @@
     ]
   },
   {
+    "id": "exam-54",
     "title": "Daily Live Exam Math-04",
     "type": "MCQ",
     "dateTime": "1 Aug, 2026 12:00 AM to 2 Aug, 2026 08:00 AM",
@@ -31323,6 +31377,7 @@
     ]
   },
   {
+    "id": "exam-55",
     "title": "Progressive Weekly Live Exam-12",
     "type": "MCQ",
     "dateTime": "31 Jul, 2026 12:00 AM to 32 Jul, 2026 08:00 AM",
@@ -32702,6 +32757,7 @@
     ]
   },
   {
+    "id": "exam-56",
     "title": "Daily Live Exam Bangladesh Affairs-06",
     "type": "MCQ",
     "dateTime": "29 Jul, 2026 12:00 AM to 30 Jul, 2026 08:00 AM",
@@ -33120,6 +33176,7 @@
     ]
   },
   {
+    "id": "exam-57",
     "title": "Daily Live Exam Ethics-02",
     "type": "MCQ",
     "dateTime": "28 Jul, 2026 12:00 AM to 29 Jul, 2026 08:00 AM",
@@ -33526,6 +33583,7 @@
     ]
   },
   {
+    "id": "exam-58",
     "title": "Daily Live Exam Bangladesh Affairs-05",
     "type": "MCQ",
     "dateTime": "27 Jul, 2026 12:00 AM to 28 Jul, 2026 08:00 AM",
@@ -33950,6 +34008,7 @@
     ]
   },
   {
+    "id": "exam-59",
     "title": "Progressive Weekly Live Exam-11",
     "type": "MCQ",
     "dateTime": "26 Jul, 2026 12:00 AM to 27 Jul, 2026 08:00 AM",
@@ -35420,6 +35479,7 @@
     ]
   },
   {
+    "id": "exam-60",
     "title": "Daily Live Exam International Affairs-04",
     "type": "MCQ",
     "dateTime": "24 Jul, 2026 12:00 AM to 25 Jul, 2026 08:00 AM",
@@ -35820,6 +35880,7 @@
     ]
   },
   {
+    "id": "exam-61",
     "title": "Written Biweekly Live Exam-05",
     "type": "Written",
     "dateTime": "23 Jul, 2026 12:00 AM to 24 Jul, 2026 08:00 AM",
@@ -36029,6 +36090,7 @@
     ]
   },
   {
+    "id": "exam-62",
     "title": "Daily Live Exam Mental Ability-02",
     "type": "MCQ",
     "dateTime": "22 Jul, 2026 12:00 AM to 23 Jul, 2026 08:00 AM",
@@ -36577,6 +36639,7 @@
     ]
   },
   {
+    "id": "exam-63",
     "title": "Daily Live Exam English Literature-02",
     "type": "MCQ",
     "dateTime": "21 Jul, 2026 12:00 AM to 22 Jul, 2026 08:00 AM",
@@ -36977,6 +37040,7 @@
     ]
   },
   {
+    "id": "exam-64",
     "title": "Progressive Weekly Live Exam-10",
     "type": "MCQ",
     "dateTime": "20 Jul, 2026 12:00 AM to 21 Jul, 2026 08:00 AM",
@@ -38323,6 +38387,7 @@
     ]
   },
   {
+    "id": "exam-65",
     "title": "Daily Live Exam Bangla Literature-04",
     "type": "MCQ",
     "dateTime": "18 Jul, 2026 12:00 AM to 19 Jul, 2026 08:00 AM",
@@ -38723,6 +38788,7 @@
     ]
   },
   {
+    "id": "exam-66",
     "title": "Daily Live Exam General Science-04",
     "type": "MCQ",
     "dateTime": "17 Jul, 2026 12:00 AM to 18 Jul, 2026 08:00 AM",
@@ -39129,6 +39195,7 @@
     ]
   },
   {
+    "id": "exam-67",
     "title": "Daily Live Exam Geography-02",
     "type": "MCQ",
     "dateTime": "16 Jul, 2026 12:00 AM to 17 Jul, 2026 08:00 AM",
@@ -39535,6 +39602,7 @@
     ]
   },
   {
+    "id": "exam-68",
     "title": "Progressive Weekly Live Exam-09",
     "type": "MCQ",
     "dateTime": "15 Jul, 2026 12:00 AM to 16 Jul, 2026 08:00 AM",
@@ -40854,6 +40922,7 @@
     ]
   },
   {
+    "id": "exam-69",
     "title": "Daily Live Exam Bangla Language-02",
     "type": "MCQ",
     "dateTime": "13 Jul, 2026 12:00 AM to 14 Jul, 2026 08:00 AM",
@@ -41266,6 +41335,7 @@
     ]
   },
   {
+    "id": "exam-70",
     "title": "Written Biweekly Live Exam-04",
     "type": "Written",
     "dateTime": "12 Jul, 2026 12:00 AM to 13 Jul, 2026 08:00 AM",
@@ -41401,6 +41471,7 @@
     ]
   },
   {
+    "id": "exam-71",
     "title": "Daily Live Exam Computer-02",
     "type": "MCQ",
     "dateTime": "11 Jul, 2026 12:00 AM to 12 Jul, 2026 08:00 AM",
@@ -41801,6 +41872,7 @@
     ]
   },
   {
+    "id": "exam-72",
     "title": "Daily Live Exam Math-03",
     "type": "MCQ",
     "dateTime": "10 Jul, 2026 12:00 AM to 11 Jul, 2026 08:00 AM",
@@ -42201,6 +42273,7 @@
     ]
   },
   {
+    "id": "exam-73",
     "title": "Progressive Weekly Live Exam-08",
     "type": "MCQ",
     "dateTime": "9 Jul, 2026 12:00 AM to 10 Jul, 2026 08:00 AM",
@@ -43541,6 +43614,7 @@
     ]
   },
   {
+    "id": "exam-74",
     "title": "Daily Live Exam Bangladesh Affairs-04",
     "type": "MCQ",
     "dateTime": "7 Jul, 2026 12:00 AM to 8 Jul, 2026 08:00 AM",
@@ -43953,6 +44027,7 @@
     ]
   },
   {
+    "id": "exam-75",
     "title": "Daily Live Exam General Science-03",
     "type": "MCQ",
     "dateTime": "6 Jul, 2026 12:00 AM to 7 Jul, 2026 08:00 AM",
@@ -44362,6 +44437,7 @@
     ]
   },
   {
+    "id": "exam-76",
     "title": "Daily Live Exam English Language-03",
     "type": "MCQ",
     "dateTime": "4 Jul, 2026 12:00 AM to 5 Jul, 2026 08:00 AM",
@@ -44762,6 +44838,7 @@
     ]
   },
   {
+    "id": "exam-77",
     "title": "Progressive Weekly Live Exam-07",
     "type": "MCQ",
     "dateTime": "3 Jul, 2026 12:00 AM to 4 Jul, 2026 08:00 AM",
@@ -46072,6 +46149,7 @@
     ]
   },
   {
+    "id": "exam-78",
     "title": "Daily Live Exam Bangla Literature-03",
     "type": "MCQ",
     "dateTime": "1 Jul, 2026 12:00 AM to 2 Jul, 2026 08:00 AM",
@@ -46481,6 +46559,7 @@
     ]
   },
   {
+    "id": "exam-79",
     "title": "Written Biweekly Live Exam-03",
     "type": "Written",
     "dateTime": "30 Jun, 2026 12:00 AM to 31 Jun, 2026 08:00 AM",
@@ -46582,6 +46661,7 @@
     ]
   },
   {
+    "id": "exam-80",
     "title": "Daily Live Exam International Affairs-03",
     "type": "MCQ",
     "dateTime": "29 Jun, 2026 12:00 AM to 30 Jun, 2026 08:00 AM",
@@ -46982,6 +47062,7 @@
     ]
   },
   {
+    "id": "exam-81",
     "title": "Daily Live Exam Math-02",
     "type": "MCQ",
     "dateTime": "28 Jun, 2026 12:00 AM to 29 Jun, 2026 08:00 AM",
@@ -47382,6 +47463,7 @@
     ]
   },
   {
+    "id": "exam-82",
     "title": "Progressive Weekly Live Exam-06",
     "type": "MCQ",
     "dateTime": "27 Jun, 2026 12:00 AM to 28 Jun, 2026 08:00 AM",
@@ -48887,6 +48969,7 @@
     ]
   },
   {
+    "id": "exam-83",
     "title": "Daily Live Exam Bangladesh Affairs-03",
     "type": "MCQ",
     "dateTime": "25 Jun, 2026 12:00 AM to 26 Jun, 2026 08:00 AM",
@@ -49287,6 +49370,7 @@
     ]
   },
   {
+    "id": "exam-84",
     "title": "Daily Live Exam Mental Ability-01",
     "type": "MCQ",
     "dateTime": "24 Jun, 2026 12:00 AM to 25 Jun, 2026 08:00 AM",
@@ -49852,6 +49936,7 @@
     ]
   },
   {
+    "id": "exam-85",
     "title": "Daily Live Exam General Science-02",
     "type": "MCQ",
     "dateTime": "23 Jun, 2026 12:00 AM to 24 Jun, 2026 08:00 AM",
@@ -50255,6 +50340,7 @@
     ]
   },
   {
+    "id": "exam-86",
     "title": "Progressive Weekly Live Exam-05",
     "type": "MCQ",
     "dateTime": "22 Jun, 2026 12:00 AM to 23 Jun, 2026 08:00 AM",
@@ -51568,6 +51654,7 @@
     ]
   },
   {
+    "id": "exam-87",
     "title": "Daily Live Exam English Language-02",
     "type": "MCQ",
     "dateTime": "20 Jun, 2026 12:00 AM to 21 Jun, 2026 08:00 AM",
@@ -51968,6 +52055,7 @@
     ]
   },
   {
+    "id": "exam-88",
     "title": "Written Biweekly Live Exam-02",
     "type": "Written",
     "dateTime": "19 Jun, 2026 12:00 AM to 20 Jun, 2026 08:00 AM",
@@ -52131,6 +52219,7 @@
     ]
   },
   {
+    "id": "exam-89",
     "title": "Daily Live Exam Ethics-01",
     "type": "MCQ",
     "dateTime": "18 Jun, 2026 12:00 AM to 19 Jun, 2026 08:00 AM",
@@ -52531,6 +52620,7 @@
     ]
   },
   {
+    "id": "exam-90",
     "title": "Daily Live Exam International Affairs-02",
     "type": "MCQ",
     "dateTime": "17 Jun, 2026 12:00 AM to 18 Jun, 2026 08:00 AM",
@@ -52931,6 +53021,7 @@
     ]
   },
   {
+    "id": "exam-91",
     "title": "Progressive Weekly Live Exam-04",
     "type": "MCQ",
     "dateTime": "16 Jun, 2026 12:00 AM to 17 Jun, 2026 08:00 AM",
@@ -54290,6 +54381,7 @@
     ]
   },
   {
+    "id": "exam-92",
     "title": "Daily Live Exam Bangladesh Affairs-02",
     "type": "MCQ",
     "dateTime": "14 Jun, 2026 12:00 AM to 15 Jun, 2026 08:00 AM",
@@ -54693,6 +54785,7 @@
     ]
   },
   {
+    "id": "exam-93",
     "title": "Daily Live Exam Bangla Literature-02",
     "type": "MCQ",
     "dateTime": "12 Jun, 2026 12:00 AM to 13 Jun, 2026 08:00 AM",
@@ -55093,6 +55186,7 @@
     ]
   },
   {
+    "id": "exam-94",
     "title": "Daily Live Exam Math-01",
     "type": "MCQ",
     "dateTime": "11 Jun, 2026 12:00 AM to 12 Jun, 2026 08:00 AM",
@@ -55518,6 +55612,7 @@
     ]
   },
   {
+    "id": "exam-95",
     "title": "Progressive Weekly Live Exam-03",
     "type": "MCQ",
     "dateTime": "10 Jun, 2026 12:00 AM to 11 Jun, 2026 08:00 AM",
@@ -56846,6 +56941,7 @@
     ]
   },
   {
+    "id": "exam-96",
     "title": "Daily Live Exam Geography-01",
     "type": "MCQ",
     "dateTime": "8 Jun, 2026 12:00 AM to 9 Jun, 2026 08:00 AM",
@@ -57252,6 +57348,7 @@
     ]
   },
   {
+    "id": "exam-97",
     "title": "Written Biweekly Live Exam-01",
     "type": "Written",
     "dateTime": "7 Jun, 2026 12:00 AM to 8 Jun, 2026 08:00 AM",
@@ -57331,6 +57428,7 @@
     ]
   },
   {
+    "id": "exam-98",
     "title": "Daily Live Exam Computer-01",
     "type": "MCQ",
     "dateTime": "5 Jun, 2026 12:00 AM to 6 Jun, 2026 08:00 AM",
@@ -57731,6 +57829,7 @@
     ]
   },
   {
+    "id": "exam-99",
     "title": "Daily Live Exam General Science-01",
     "type": "MCQ",
     "dateTime": "4 Jun, 2026 12:00 AM to 5 Jun, 2026 08:00 AM",
@@ -58137,6 +58236,7 @@
     ]
   },
   {
+    "id": "exam-100",
     "title": "Progressive Weekly Live Exam-02",
     "type": "MCQ",
     "dateTime": "3 Jun, 2026 12:00 AM to 4 Jun, 2026 08:00 AM",
@@ -59462,6 +59562,7 @@
     ]
   },
   {
+    "id": "exam-101",
     "title": "Daily Live Exam Bangla Language-01",
     "type": "MCQ",
     "dateTime": "2 Jun, 2026 12:00 AM to 3 Jun, 2026 08:00 AM",
@@ -59880,6 +59981,7 @@
     ]
   },
   {
+    "id": "exam-102",
     "title": "Daily Live Exam English Literature-01",
     "type": "MCQ",
     "dateTime": "24 May, 2026 12:00 AM to 25 May, 2026 08:00 AM",
@@ -60280,6 +60382,7 @@
     ]
   },
   {
+    "id": "exam-103",
     "title": "Daily Live Exam English Language-01",
     "type": "MCQ",
     "dateTime": "23 May, 2026 12:00 AM to 24 May, 2026 08:00 AM",
@@ -60680,6 +60783,7 @@
     ]
   },
   {
+    "id": "exam-104",
     "title": "Progressive Weekly Live Exam-01",
     "type": "MCQ",
     "dateTime": "21 May, 2026 12:00 AM to 22 May, 2026 08:00 AM",
@@ -61996,6 +62100,7 @@
     ]
   },
   {
+    "id": "exam-105",
     "title": "Daily Live Exam Bangladesh Affairs-01",
     "type": "MCQ",
     "dateTime": "19 May, 2026 12:00 AM to 20 May, 2026 08:00 AM",
@@ -62399,6 +62504,7 @@
     ]
   },
   {
+    "id": "exam-106",
     "title": "Daily Live Exam Bangla Literature-01",
     "type": "MCQ",
     "dateTime": "18 May, 2026 12:00 AM to 19 May, 2026 08:00 AM",
@@ -62799,6 +62905,7 @@
     ]
   },
   {
+    "id": "exam-107",
     "title": "Daily Live Exam International Affairs-01",
     "type": "MCQ",
     "dateTime": "16 May, 2026 12:00 AM to 17 May, 2026 08:00 AM",

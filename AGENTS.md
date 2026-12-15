@@ -19,5 +19,5 @@ Detailed documentation is available at [docs/EXAMS_AUDIT.md](docs/EXAMS_AUDIT.md
 4. **Preserve Line Breaks (`\n`)**: Never strip `\n` or `\n\n` in solutions/questions.
 5. **LaTeX Handling**: Use `<LatexRenderer />` from `components/exams/latex-renderer.tsx` which parses `\( ... \)`, `\[ ... \]`, `$ ... $`, `$$ ... $$` and escapes backslashes properly.
 6. **Lecture-to-Exam Matcher**: Live classes map to Daily Live Exams via `getConnectedDailyExam(videoTitle)` in `lib/exams.ts`.
-7. **Syncing New Scraped Data**: Add to `data/exams.json` and run `node --env-file=.env.local scripts/migrate-exams-to-neon.mjs`.
+7. **Syncing New Scraped Data**: Add to `data/exams.json` with a new, unique `id` (highest existing number + 1; never reuse or renumber IDs, saved attempts reference them) and run `node --env-file=.env.local scripts/migrate-exams-to-neon.mjs`.
 

@@ -98,13 +98,19 @@ async function main() {
   const rawExams = JSON.parse(fs.readFileSync(dataPath, "utf8"));
   console.log(`📊 Found ${rawExams.length} exams in data/exams.json.`);
 
+  // IDs are permanent: exam_attempts rows reference them
+  const ids = rawExams.map((e) => e.id);
+  if (ids.some((id) => !id) || new Set(ids).size !== ids.length) {
+    throw new Error("Every exam in data/exams.json needs a unique, permanent 'id'.");
+  }
+
   // 5. Batch insert / upsert into Neon
   console.log("⏳ Uploading exams to Neon Database...");
   let uploaded = 0;
 
   for (let i = 0; i < rawExams.length; i++) {
     const e = rawExams[i];
-    const id = `exam-${i + 1}`;
+    const id = e.id;
     const title = (e.title || "Exam").replace(/^Live\s*\n?/i, "").trim();
     const type = e.type === "Written" ? "Written" : "MCQ";
     const category = getExamCategory(title, type);
