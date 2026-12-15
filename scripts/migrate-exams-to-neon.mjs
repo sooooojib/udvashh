@@ -104,9 +104,39 @@ async function main() {
     throw new Error("Every exam in data/exams.json needs a unique, permanent 'id'.");
   }
 
+  // Admins upload, resize and delete images on the site, which only updates Neon.
+  // Keep those edits: any image field already present in Neon wins (an empty one
+  // means the image was deleted). Pass --overwrite-images to use the JSON instead.
+  const IMAGE_FIELDS = ["questionImages", "solutionImages", "optionImages"];
+  const siteImages = new Map();
+  if (!process.argv.includes("--overwrite-images")) {
+    const rows = await sql`
+      SELECT e.id, q->>'number' AS number,
+        q->'questionImages' AS "questionImages",
+        q->'solutionImages' AS "solutionImages",
+        q->'optionImages' AS "optionImages",
+        q->'hasImage' AS "hasImage"
+      FROM exams e, jsonb_array_elements(e.questions) q
+      WHERE q ?| ${IMAGE_FIELDS}::text[]
+    `;
+    for (const row of rows) siteImages.set(`${row.id}:${row.number}`, row);
+    console.log(`🖼️  Keeping image data for ${siteImages.size} questions already in Neon.`);
+  }
+
+  const withSiteImages = (examId, question) => {
+    const saved = siteImages.get(`${examId}:${question.number}`);
+    if (!saved) return question;
+    const merged = { ...question };
+    for (const field of [...IMAGE_FIELDS, "hasImage"]) {
+      if (saved[field] !== null) merged[field] = saved[field];
+    }
+    return merged;
+  };
+
   // 5. Batch insert / upsert into Neon
   console.log("⏳ Uploading exams to Neon Database...");
   let uploaded = 0;
+  let changed = 0;
 
   for (let i = 0; i < rawExams.length; i++) {
     const e = rawExams[i];
@@ -119,10 +149,10 @@ async function main() {
     const dateTime = e.dateTime || "";
     const course = e.course || "";
     const pdfUrl = e.pdfUrl || null;
-    const questions = e.questions || [];
+    const questions = (e.questions || []).map((q) => withSiteImages(id, q));
     const totalQuestions = e.totalQuestions || questions.length || 0;
 
-    await sql`
+    const written = await sql`
       INSERT INTO exams (
         id,
         title,
@@ -162,11 +192,20 @@ async function main() {
         total_questions = EXCLUDED.total_questions,
         questions = EXCLUDED.questions,
         updated_at = NOW()
+      WHERE (
+        exams.title, exams.category, exams.subject, exams.type, exams.duration, exams.date_time,
+        exams.course, exams.pdf_url, exams.total_questions, exams.questions
+      ) IS DISTINCT FROM (
+        EXCLUDED.title, EXCLUDED.category, EXCLUDED.subject, EXCLUDED.type, EXCLUDED.duration, EXCLUDED.date_time,
+        EXCLUDED.course, EXCLUDED.pdf_url, EXCLUDED.total_questions, EXCLUDED.questions
+      )
+      RETURNING id
     `;
+    changed += written.length;
 
     uploaded++;
     if (uploaded % 20 === 0 || uploaded === rawExams.length) {
-      console.log(`✅ Uploaded ${uploaded} / ${rawExams.length} exams...`);
+      console.log(`✅ Checked ${uploaded} / ${rawExams.length} exams (${changed} new or changed)...`);
     }
   }
 
