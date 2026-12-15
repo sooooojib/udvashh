@@ -33,6 +33,14 @@ const PART = /^\(\s*[ক-ঞa-h]\s*\)/;
 const MARKER =
   /^([•·◦➤✓-]|[০-৯]{1,2}[.)।]|\d{1,2}[.)।]|\([০-৯\d]{1,2}\)|\((?:[ivx]{1,5}|[a-h]|[ক-ঞ])\)|(?:[ivx]{1,5}|[a-h]|[ক-ঞ])[.)])\s+(?!(?:ও|নং|এবং|হতে|থেকে|এ|এর|and|is|are)\s)(?=\S)/;
 
+/** Splits text into lines. A line break inside a formula does not split it. */
+export function splitLines(text: string): string[] {
+  return text
+    .replace(MATH, (m) => m.replace(/\n/g, "\u0002"))
+    .split("\n")
+    .map((l) => l.trim().replace(/\u0002/g, "\n"));
+}
+
 const letters = (text?: string | null) => (text || "").replace(/[^\p{L}\p{M}\p{N}]+/gu, "");
 
 /** Splits "A | B | C" into cells. A "|" inside a formula is not a divider. */

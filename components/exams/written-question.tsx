@@ -3,14 +3,16 @@
 import * as React from "react";
 import { LatexRenderer } from "./latex-renderer";
 import { formatSolution } from "@/lib/format-solution";
-import { layoutSolution } from "@/lib/solution-layout";
+import { layoutSolution, splitLines } from "@/lib/solution-layout";
 import { SolutionTable } from "./solution-line";
 import { cn } from "@/lib/utils";
 import { Award } from "lucide-react";
 
-interface WrittenQuestionBlock {
+interface WrittenQuestionLine {
   text: string;
   mark: string | null;
+  /** There was an empty line above this one */
+  afterBlank: boolean;
 }
 
 interface WrittenQuestionRendererProps {
@@ -51,8 +53,8 @@ export function cleanMarks(raw: string): string {
   let m = raw.trim();
   // Normalize internal spaces in decimals: "২. ৫" -> "২.৫"
   m = m.replace(/([০-৯\d])\s*\.\s*([০-৯\d])/g, "$1.$2");
-  // Normalize multiplication: "1x5=5" -> "1 × 5 = 5"
-  m = m.replace(/([০-৯\d])\s*[x×*]\s*([০-৯\d])\s*=\s*([০-৯\d])/g, "$1 × $2 = $3");
+  // Even spacing: "৪×১০ = ৪০" -> "৪ × ১০ = ৪০"
+  m = m.replace(/\s*[x×*]\s*/g, " × ").replace(/\s*([=+])\s*/g, " $1 ");
   // Strip outer brackets if present: "[৫]" -> "৫"
   m = m.replace(/^[\[\(](.*?)[\]\)]$/, "$1").trim();
   // Strip redundant "মান:" or "Marks:" prefix if already in text
@@ -60,35 +62,35 @@ export function cleanMarks(raw: string): string {
   return m;
 }
 
-/**
- * Parses written question text into blocks where each sub-question
- * is paired with its designated marks badge.
- */
-export function parseWrittenContent(rawText?: string | null): WrittenQuestionBlock[] {
-  if (!rawText) return [];
+// Marks at the end of a line: "... আলোচনা করুন। ২.৫", "... উত্তর দিন। ৪ × ৫ = ২০", "... topics: 25 + 25 = 50"
+const NUM = "(?:\\d{1,3}|[০-৯]{1,3})(?:\\s*\\.\\s*(?:\\d+|[০-৯]+))?";
+const TRAILING_MARKS = new RegExp(`^(.*[^\\s=+×*/<>-])\\s+(${NUM}(?:\\s*[x×*+]\\s*${NUM})*(?:\\s*=\\s*${NUM})?)$`, "s");
 
-  const lines = rawText.split("\n");
-  const blocks: WrittenQuestionBlock[] = [];
-  let currentTextLines: string[] = [];
+/** Splits question text into lines, with the marks taken off the end of each one */
+export function parseWrittenContent(rawText?: string | null): WrittenQuestionLine[] {
+  const result: WrittenQuestionLine[] = [];
+  let afterBlank = false;
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (isMarksLine(line)) {
-      const mark = cleanMarks(line);
-      const text = currentTextLines.join("\n").trim();
-      blocks.push({ text, mark });
-      currentTextLines = [];
-    } else {
-      currentTextLines.push(line);
+  for (const line of splitLines(formatSolution(rawText))) {
+    if (!line) {
+      afterBlank = true;
+      continue;
     }
+    const prev = result[result.length - 1];
+    if (isMarksLine(line)) {
+      // Marks on their own line belong to the question above
+      // and a total like "৪ × ৫ = ২০" belongs to the instruction above (ক), (খ)...
+      const intro = line.includes("=") ? result.findLast((l) => !l.mark && !/^\(/.test(l.text)) : undefined;
+      const owner = intro ?? prev;
+      if (owner && !owner.mark) owner.mark = cleanMarks(line);
+      else result.push({ text: "", mark: cleanMarks(line), afterBlank });
+    } else {
+      const m = line.match(TRAILING_MARKS);
+      result.push({ text: m ? m[1] : line, mark: m ? cleanMarks(m[2]) : null, afterBlank });
+    }
+    afterBlank = false;
   }
-
-  const remaining = currentTextLines.join("\n").trim();
-  if (remaining) {
-    blocks.push({ text: remaining, mark: null });
-  }
-
-  return blocks;
+  return result;
 }
 
 /** Most model answers start by repeating their question, so it need not be shown twice. */
@@ -99,21 +101,13 @@ export function repeatsQuestion(solution?: string | null, question?: string | nu
   return Boolean(start) && letters(solution).slice(0, 400).includes(start);
 }
 
-/** Question text, with "A | B | C" rows drawn as a real table */
-function QuestionText({ text, className }: { text: string; className?: string }) {
-  const formatted = formatSolution(text);
-  const rows = layoutSolution(formatted.split(/\n+/)).filter((line) => line.kind === "table");
-  if (rows.length < 2) return <LatexRenderer content={formatted} as="div" className={className} />;
-
-  const before = formatted.slice(0, formatted.indexOf(rows[0].body)).trim();
-  const last = rows[rows.length - 1].body;
-  const after = formatted.slice(formatted.lastIndexOf(last) + last.length).trim();
+function MarksBadge({ mark, bangla }: { mark: string; bangla: boolean }) {
   return (
-    <div className="space-y-3">
-      {before && <LatexRenderer content={before} as="div" className={className} />}
-      <SolutionTable rows={rows} />
-      {after && <LatexRenderer content={after} as="div" className={className} />}
-    </div>
+    <span className="exam-marks-badge shrink-0 self-end sm:self-start sm:mt-0.5" title={`Marks: ${mark}`}>
+      <Award className="h-3.5 w-3.5 opacity-80 shrink-0 text-[#881337] dark:text-[#FDA4AF]" />
+      <span className="marks-label">{bangla ? "মান:" : "Marks:"}</span>
+      <span className="marks-value">{mark}</span>
+    </span>
   );
 }
 
@@ -121,59 +115,48 @@ export function WrittenQuestionRenderer({
   content,
   className,
 }: WrittenQuestionRendererProps) {
-  const blocks = React.useMemo(() => parseWrittenContent(content), [content]);
+  const lines = React.useMemo(() => parseWrittenContent(content), [content]);
+  const layout = React.useMemo(() => layoutSolution(lines.map((l) => l.text)), [lines]);
+  if (lines.length === 0) return null;
 
-  if (!blocks || blocks.length === 0) {
-    return null;
-  }
-
-  // If there's only 1 block with no mark, render directly with LatexRenderer
-  if (blocks.length === 1 && !blocks[0].mark) {
-    return (
-      <QuestionText
-        text={blocks[0].text}
-        className={cn(
-          "text-sm sm:text-base md:text-lg leading-relaxed text-[#27272A] dark:text-[#E8EDF0] whitespace-pre-wrap",
-          className
-        )}
-      />
-    );
-  }
+  const bangla = /[\u0980-\u09FF]/.test(content || "");
 
   return (
-    <div className={cn("space-y-3.5 sm:space-y-4", className)}>
-      {blocks.map((block, idx) => {
-        const isBengali = /[০-৯]/.test(block.mark || "") || /[\u0980-\u09FF]/.test(block.text);
-        const marksLabel = isBengali ? "মান:" : "Marks:";
+    <div
+      className={cn(
+        "text-sm sm:text-base md:text-lg leading-relaxed text-[#27272A] dark:text-[#E8EDF0]",
+        className
+      )}
+    >
+      {lines.map((line, idx) => {
+        const { kind, isHeader, marker } = layout[idx];
+        const prev = lines[idx - 1];
+
+        if (kind === "table") {
+          if (!isHeader) return null; // drawn with the first row
+          let end = idx + 1;
+          while (layout[end]?.kind === "table" && !layout[end].isHeader) end++;
+          return (
+            <div key={idx} className="mt-4">
+              <SolutionTable rows={layout.slice(idx, end)} />
+            </div>
+          );
+        }
+
+        const hasMarker = kind === "item" && marker;
+        const gap = !prev ? "" : line.afterBlank || prev.text.length > 160 ? "mt-4 sm:mt-5" : "mt-2";
 
         return (
-          <div
-            key={idx}
-            className="group relative rounded-xl border border-border/50 bg-card/60 dark:bg-[#141E28]/40 p-3 sm:p-4.5 transition-all duration-200 hover:border-[#881337]/35 dark:hover:border-[#FDA4AF]/25 hover:bg-card/90 dark:hover:bg-[#141E28]/70"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-4">
-              {/* Sub-question Text */}
-              <div className="flex-1 min-w-0">
-                <QuestionText
-                  text={block.text}
-                  className="text-sm sm:text-base md:text-lg leading-relaxed text-[#27272A] dark:text-[#E8EDF0] whitespace-pre-wrap font-normal"
-                />
-              </div>
-
-              {/* Marks Item / Badge */}
-              {block.mark && (
-                <div className="shrink-0 self-end sm:self-start pt-0.5">
-                  <span
-                    className="exam-marks-badge"
-                    title={`Marks: ${block.mark}`}
-                  >
-                    <Award className="h-3.5 w-3.5 opacity-80 shrink-0 text-[#881337] dark:text-[#FDA4AF]" />
-                    <span className="marks-label">{marksLabel}</span>
-                    <span className="marks-value">{block.mark}</span>
-                  </span>
-                </div>
-              )}
+          <div key={idx} className={cn("flex flex-col gap-1.5 sm:flex-row sm:justify-between sm:gap-6", gap)}>
+            <div className="flex min-w-0 flex-1 gap-2">
+              {hasMarker && <span className="min-w-6 shrink-0">{marker}</span>}
+              <LatexRenderer
+                content={hasMarker ? line.text.slice(marker.length).trim() : line.text}
+                as="div"
+                className="min-w-0 flex-1 whitespace-pre-wrap"
+              />
             </div>
+            {line.mark && <MarksBadge mark={line.mark} bangla={bangla} />}
           </div>
         );
       })}

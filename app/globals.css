@@ -423,7 +423,7 @@ html[data-player-fullscreen="true"] main {
 .exam-marks-badge .marks-value {
   font-size: 0.8125rem;
   font-weight: 800;
-  font-family: var(--font-mono), monospace;
+  font-family: var(--font-sans), var(--font-bangla-text), sans-serif;
 }
 
 
