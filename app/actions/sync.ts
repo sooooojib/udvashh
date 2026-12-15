@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { getSession } from "@/lib/auth/session";
+import { cacheTags } from "@/lib/db/cache-tags";
 import { syncPlaylist, syncMultiplePlaylists } from "@/lib/youtube/sync";
 
 export interface SyncActionResult {
@@ -69,7 +70,7 @@ export async function syncNow(
 
       const { totalSynced, succeeded, failed, errors } = await syncMultiplePlaylists(targetList, 4);
 
-      revalidateTag("videos-catalog", "default");
+      updateTag(cacheTags.catalog);
 
       if (failed > 0 && succeeded === 0) {
         return {
@@ -94,7 +95,7 @@ export async function syncNow(
 
     const result = await syncPlaylist(targetPlaylist);
 
-    revalidateTag("videos-catalog", "default");
+    updateTag(cacheTags.catalog);
 
     return {
       success: true,

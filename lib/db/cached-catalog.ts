@@ -1,168 +1,146 @@
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { sql } from "@/lib/db";
-import { type Video } from "@/components/dashboard/video-card";
+import { cacheTags } from "@/lib/db/cache-tags";
+import type { Video } from "@/components/dashboard/video-card";
+import type { VideoPdfItem } from "@/app/actions/pdf";
 
-/**
- * Fetches all videos for a list of playlists with PDF existence & count,
- * cached at the Next.js server level.
- * Invalidate with revalidateTag("videos-catalog").
- */
-export async function getCachedVideosByPlaylists(playlistIds: string[]): Promise<Video[]> {
-  if (!playlistIds || playlistIds.length === 0) return [];
+// Every write clears its tag, so these are only safety nets for edits made
+// directly in the Neon console.
+const WEEK = 60 * 60 * 24 * 7;
+const HOUR = 60 * 60;
 
-  // Sort IDs so the cache key is stable regardless of array order
-  const sortedIds = [...playlistIds].sort();
-  const cacheKey = `videos-${sortedIds.join(",")}`;
+// Neon returns Date objects, but cached values come back as JSON strings.
+// Normalize so cache hits and misses have the same shape.
+const iso = (value: unknown): string | null =>
+  value ? new Date(value as string | Date).toISOString() : null;
 
-  const fetcher = unstable_cache(
-    async () => {
+/** All videos with PDF counts, ordered by position. One query, shared by every page and user. */
+const getAllVideos = cache(
+  unstable_cache(
+    async (): Promise<Video[]> => {
       const rows = await sql`
-        SELECT 
-          v.*,
-          EXISTS(SELECT 1 FROM video_pdfs vp WHERE vp.video_id = v.id) AS has_pdf,
-          (SELECT COUNT(*)::int FROM video_pdfs vp WHERE vp.video_id = v.id) AS pdf_count
+        SELECT
+          v.id, v.youtube_video_id, v.playlist_id, v.title, v.description,
+          v.thumbnail_url, v.position, v.duration, v.published_at, v.privacy_status,
+          COUNT(vp.id)::int AS pdf_count
         FROM videos v
-        WHERE v.playlist_id = ANY(${sortedIds})
+        LEFT JOIN video_pdfs vp ON vp.video_id = v.id
+        GROUP BY v.id
         ORDER BY v.position ASC
       `;
-      return rows as unknown as Video[];
+      return rows.map((row) => ({
+        ...row,
+        published_at: iso(row.published_at),
+        has_pdf: row.pdf_count > 0,
+      })) as Video[];
     },
-    [cacheKey],
-    {
-      revalidate: 3600, // 1 hour TTL
-      tags: ["videos-catalog"],
-    }
-  );
+    ["all-videos"],
+    { revalidate: WEEK, tags: [cacheTags.catalog, cacheTags.pdfs] }
+  )
+);
 
-  return fetcher();
-}
-
-/**
- * Lightweight query for the Dashboard (id, duration, playlist_id only).
- * Invalidate with revalidateTag("videos-catalog").
- */
-export async function getCachedDashboardVideos(playlistIds: string[]) {
-  if (!playlistIds || playlistIds.length === 0) return [];
-
-  const sortedIds = [...playlistIds].sort();
-  const cacheKey = `dashboard-videos-${sortedIds.join(",")}`;
-
-  const fetcher = unstable_cache(
-    async () => {
+const getAllPdfs = cache(
+  unstable_cache(
+    async (): Promise<VideoPdfItem[]> => {
       const rows = await sql`
-        SELECT id, duration, playlist_id FROM videos
-        WHERE playlist_id = ANY(${sortedIds})
-      `;
-      return rows;
-    },
-    [cacheKey],
-    {
-      revalidate: 3600, // 1 hour TTL
-      tags: ["videos-catalog"],
-    }
-  );
-
-  return fetcher();
-}
-
-/**
- * Fetches a single video by its YouTube video ID.
- * Caches metadata and details to avoid repeated DB hits on re-watches.
- */
-export async function getCachedVideoByYoutubeId(youtubeVideoId: string) {
-  if (!youtubeVideoId) return null;
-
-  const fetcher = unstable_cache(
-    async () => {
-      const rows = await sql`
-        SELECT * FROM videos WHERE youtube_video_id = ${youtubeVideoId} LIMIT 1
-      `;
-      return rows[0] || null;
-    },
-    [`video-detail-${youtubeVideoId}`],
-    {
-      revalidate: 3600,
-      tags: ["videos-catalog", `video-${youtubeVideoId}`],
-    }
-  );
-
-  return fetcher();
-}
-
-/**
- * Fetches playlist sibling videos for the watch page navigation list.
- */
-export async function getCachedPlaylistVideos(playlistId: string) {
-  if (!playlistId) return [];
-
-  const fetcher = unstable_cache(
-    async () => {
-      const rows = await sql`
-        SELECT youtube_video_id, title, position FROM videos
-        WHERE playlist_id = ${playlistId}
-        ORDER BY position ASC
-      `;
-      return rows;
-    },
-    [`playlist-videos-${playlistId}`],
-    {
-      revalidate: 3600,
-      tags: ["videos-catalog", `playlist-${playlistId}`],
-    }
-  );
-
-  return fetcher();
-}
-
-/**
- * Fetches all PDFs for a specific video, cached at the Next.js server level.
- * Prevents repetitive DB hits on routine watch page visits.
- * Invalidate with revalidateTag("video-pdfs", "default") or revalidateTag(`video-pdfs-${videoId}`, "default").
- */
-export async function getCachedVideoPdfs(videoId: string) {
-  if (!videoId) return [];
-
-  const fetcher = unstable_cache(
-    async () => {
-      const rows = await sql`
-        SELECT * FROM video_pdfs
-        WHERE video_id = ${videoId}
+        SELECT id, video_id, title, source_type, file_url, file_size::float8 AS file_size,
+          storage_path, file_id, created_at, updated_at
+        FROM video_pdfs
         ORDER BY created_at ASC
       `;
-      return rows;
+      return rows.map((row) => ({
+        ...row,
+        created_at: iso(row.created_at),
+        updated_at: iso(row.updated_at),
+      })) as VideoPdfItem[];
     },
-    [`video-pdfs-${videoId}`],
-    {
-      revalidate: 3600, // 1 hour TTL
-      tags: ["videos-catalog", "video-pdfs", `video-pdfs-${videoId}`],
-    }
-  );
+    ["all-video-pdfs"],
+    { revalidate: WEEK, tags: [cacheTags.catalog, cacheTags.pdfs] }
+  )
+);
 
-  return fetcher();
+export async function getCachedVideos(): Promise<Video[]> {
+  return getAllVideos();
 }
 
-/**
- * Fetches a user's watched video IDs, cached at the Next.js server level.
- * Avoids repeated Neon wakeups when navigating between Dashboard and Class pages.
- * Invalidate with revalidateTag(`user-progress-${userId}`, "default").
- */
-export async function getCachedWatchedVideoIds(userId: string): Promise<string[]> {
-  if (!userId) return [];
+export async function getCachedVideosByPlaylists(playlistIds: string[]): Promise<Video[]> {
+  const ids = new Set(playlistIds);
+  return (await getAllVideos()).filter((v) => v.playlist_id && ids.has(v.playlist_id));
+}
 
-  const fetcher = unstable_cache(
+export async function getCachedVideoByYoutubeId(youtubeVideoId: string): Promise<Video | null> {
+  return (await getAllVideos()).find((v) => v.youtube_video_id === youtubeVideoId) ?? null;
+}
+
+export async function getCachedVideoPdfs(videoId: string): Promise<VideoPdfItem[]> {
+  return (await getAllPdfs()).filter((pdf) => pdf.video_id === videoId);
+}
+
+export interface UserProgress {
+  video_id: string;
+  watched: boolean;
+  progress_seconds: number;
+  watched_at: string | null;
+  last_watched_at: string | null;
+  updated_at: string | null;
+}
+
+/** One user's progress on every video. */
+export const getCachedUserProgress = cache(async (userId: string): Promise<UserProgress[]> =>
+  unstable_cache(
     async () => {
       const rows = await sql`
-        SELECT video_id FROM watch_progress
-        WHERE user_id = ${userId} AND watched = true
+        SELECT video_id, watched, progress_seconds, watched_at, last_watched_at, updated_at
+        FROM watch_progress
+        WHERE user_id = ${userId}
       `;
-      return rows.map((r: any) => r.video_id as string);
+      return rows.map((row) => ({
+        video_id: row.video_id as string,
+        watched: row.watched === true,
+        progress_seconds: Number(row.progress_seconds) || 0,
+        watched_at: iso(row.watched_at),
+        last_watched_at: iso(row.last_watched_at),
+        updated_at: iso(row.updated_at),
+      }));
     },
-    [`user-watched-${userId}`],
-    {
-      revalidate: 300, // 5 minutes TTL
-      tags: [`user-progress-${userId}`],
-    }
-  );
+    ["user-progress", userId],
+    { revalidate: HOUR, tags: [cacheTags.userProgress(userId)] }
+  )()
+);
 
-  return fetcher();
+export async function getCachedWatchedVideoIds(userId: string): Promise<string[]> {
+  return (await getCachedUserProgress(userId)).filter((p) => p.watched).map((p) => p.video_id);
 }
+
+export interface UserAttempt {
+  score: number;
+  total: number;
+  selectedAnswers: Record<string, string>;
+}
+
+/** One user's exam attempts, keyed by exam ID. */
+export const getCachedUserAttempts = cache(
+  async (userId: string): Promise<Record<string, UserAttempt>> =>
+    unstable_cache(
+      async () => {
+        const rows = await sql`
+          SELECT exam_id, score, total_questions, selected_answers
+          FROM exam_attempts
+          WHERE user_id = ${userId}
+        `;
+        return Object.fromEntries(
+          rows.map((row) => [
+            row.exam_id,
+            {
+              score: row.score,
+              total: row.total_questions,
+              selectedAnswers: row.selected_answers || {},
+            },
+          ])
+        );
+      },
+      ["user-attempts", userId],
+      { revalidate: HOUR, tags: [cacheTags.userAttempts(userId)] }
+    )()
+);

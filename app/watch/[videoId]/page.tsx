@@ -1,15 +1,15 @@
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { sql } from "@/lib/db";
 import {
   getCachedVideoByYoutubeId,
-  getCachedPlaylistVideos,
+  getCachedVideosByPlaylists,
   getCachedVideoPdfs,
+  getCachedUserProgress,
 } from "@/lib/db/cached-catalog";
 import { getSession } from "@/lib/auth/session";
 import { VideoPlayer } from "@/components/watch/video-player";
 import { VideoPdfSection } from "@/components/watch/video-pdf-section";
-import type { VideoPdfItem } from "@/app/actions/pdf";
+import { getUserExamAttempts } from "@/app/actions/exams";
 import { getPlaylistName } from "@/lib/youtube/playlists";
 import { INTENSIVE_PLAYLISTS, getIntensivePlaylistName } from "@/lib/youtube/intensive-playlists";
 import { SUBJECT_HACKS_PLAYLISTS, getSubjectHacksPlaylistName } from "@/lib/youtube/subject-hacks-playlists";
@@ -64,62 +64,28 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
   // Resolve connected Daily Exam instantly (0ms)
   const connectedExam: ExamItem | null = getConnectedDailyExam(video.title);
 
-  // Batch playlist siblings, cached PDFs (0 Neon DB queries), and user-specific queries
-  const [playlistRows, cachedPdfs, userResults] = await Promise.all([
-    getCachedPlaylistVideos(video.playlist_id),
+  // All cached: a repeat visit runs no Neon queries
+  const [playlistRows, pdfRows, userProgress, userAttempts] = await Promise.all([
+    getCachedVideosByPlaylists(video.playlist_id ? [video.playlist_id] : []),
     getCachedVideoPdfs(video.id),
-    (async () => {
-      const queries = [
-        sql`
-          SELECT watched, progress_seconds FROM watch_progress
-          WHERE user_id = ${session.id} AND video_id = ${video.id}
-          LIMIT 1
-        `,
-      ];
-
-      if (connectedExam) {
-        queries.push(sql`
-          SELECT score, total_questions, selected_answers
-          FROM exam_attempts
-          WHERE user_id = ${session.id} AND exam_id = ${connectedExam.id}
-          LIMIT 1
-        `);
-      }
-
-      return sql.transaction(queries);
-    })(),
+    getCachedUserProgress(session.id),
+    connectedExam ? getUserExamAttempts() : null,
   ]);
 
-  const progressRows = userResults[0];
-  const attemptRows = connectedExam && userResults.length > 1 ? userResults[1] : [];
-
-  const isWatched = progressRows[0]?.watched === true;
-  const dbProgressSeconds = Number(progressRows[0]?.progress_seconds) || 0;
+  const progress = userProgress.find((p) => p.video_id === video.id);
+  const isWatched = progress?.watched === true;
+  const dbProgressSeconds = progress?.progress_seconds ?? 0;
   const initialProgressSeconds =
     typeof urlTimestamp === "number" && !isNaN(urlTimestamp) && urlTimestamp > 0
       ? urlTimestamp
       : dbProgressSeconds;
-  const pdfRows = cachedPdfs as unknown as VideoPdfItem[];
-
-  let connectedExamAttempt: {
-    score: number;
-    total: number;
-    selectedAnswers: Record<string, string>;
-  } | null = null;
-
-  if (attemptRows && attemptRows.length > 0) {
-    connectedExamAttempt = {
-      score: attemptRows[0].score,
-      total: attemptRows[0].total_questions,
-      selectedAnswers: attemptRows[0].selected_answers || {},
-    };
-  }
+  const connectedExamAttempt = (connectedExam && userAttempts?.[connectedExam.id]) || null;
 
   let nextVideoId: string | null = null;
   let videoPosition = video.position;
 
   if (playlistRows.length > 0) {
-    playlistRows.sort(compareVideos as Parameters<typeof playlistRows.sort>[0]);
+    playlistRows.sort(compareVideos);
 
     const currentIndex = playlistRows.findIndex(
       (v) => v.youtube_video_id === video.youtube_video_id

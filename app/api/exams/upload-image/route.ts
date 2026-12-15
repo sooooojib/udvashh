@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { sql } from "@/lib/db";
+import { revalidateTag } from "next/cache";
+import { cacheTags } from "@/lib/db/cache-tags";
 
 function isAdmin(sessionEmail?: string): boolean {
   if (process.env.NODE_ENV !== "production") return true;
@@ -102,6 +104,7 @@ export async function POST(request: NextRequest) {
                 updated_at = NOW()
             WHERE id = ${examId}
           `;
+          revalidateTag(cacheTags.exam(examId), { expire: 0 });
         }
       }
     } catch (dbErr) {
@@ -203,6 +206,7 @@ export async function DELETE(request: NextRequest) {
                 updated_at = NOW()
             WHERE id = ${examId}
           `;
+          revalidateTag(cacheTags.exam(examId), { expire: 0 });
         }
       }
     } catch (dbErr) {
@@ -287,6 +291,7 @@ export async function PATCH(request: NextRequest) {
                 updated_at = NOW()
             WHERE id = ${examId}
           `;
+          revalidateTag(cacheTags.exam(examId), { expire: 0 });
 
           // In local dev, also keep data/exams.json in sync in the background without blocking the HTTP response
           if (process.env.NODE_ENV !== "production") {

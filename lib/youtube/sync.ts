@@ -38,6 +38,8 @@ interface YouTubeVideoItem {
 
 export interface SyncResult {
   synced: number;
+  /** Rows inserted, updated or deleted in Neon */
+  changed: number;
   playlistId: string;
   message?: string;
 }
@@ -220,12 +222,14 @@ export async function syncPlaylist(playlistId: string): Promise<SyncResult> {
 
   // If YouTube explicitly returned 0 candidate videos, prune all videos for this playlist
   if (candidateItems.length === 0) {
-    await sql`
+    const removed = await sql`
       DELETE FROM videos
       WHERE playlist_id = ${playlistId}
+      RETURNING id
     `;
     return {
       synced: 0,
+      changed: removed.length,
       playlistId,
       message: "Playlist is empty on YouTube. Removed any old videos from database.",
     };
@@ -274,7 +278,6 @@ export async function syncPlaylist(playlistId: string): Promise<SyncResult> {
       duration,
       privacy_status: privacyStatus,
       published_at: publishedAt ? new Date(publishedAt).toISOString() : null,
-      updated_at: new Date().toISOString(),
     };
   });
 
@@ -288,12 +291,15 @@ export async function syncPlaylist(playlistId: string): Promise<SyncResult> {
   const durationsList = videoRecords.map((r) => r.duration);
   const privacyStatusesList = videoRecords.map((r) => r.privacy_status);
   const publishedAtsList = videoRecords.map((r) => r.published_at);
-  const updatedAtsList = videoRecords.map((r) => r.updated_at);
 
-  await sql`
+  // Only rows that differ are written, so a sync with no changes writes nothing.
+  // YouTube reports 0 for some videos (e.g. live streams); keep a known duration then.
+  // Videos no longer in YouTube's active list are deleted in the same round trip.
+  const [upserted, deleted] = await sql.transaction([
+    sql`
     INSERT INTO videos (
       youtube_video_id, playlist_id, title, description,
-      thumbnail_url, position, duration, privacy_status, published_at, updated_at
+      thumbnail_url, position, duration, privacy_status, published_at
     )
     SELECT * FROM unnest(
       ${videoIdsList}::text[],
@@ -304,8 +310,7 @@ export async function syncPlaylist(playlistId: string): Promise<SyncResult> {
       ${positionsList}::int[],
       ${durationsList}::int[],
       ${privacyStatusesList}::text[],
-      ${publishedAtsList}::timestamptz[],
-      ${updatedAtsList}::timestamptz[]
+      ${publishedAtsList}::timestamptz[]
     )
     ON CONFLICT (youtube_video_id) DO UPDATE SET
       playlist_id    = EXCLUDED.playlist_id,
@@ -313,35 +318,45 @@ export async function syncPlaylist(playlistId: string): Promise<SyncResult> {
       description    = EXCLUDED.description,
       thumbnail_url  = EXCLUDED.thumbnail_url,
       position       = EXCLUDED.position,
-      duration       = EXCLUDED.duration,
+      duration       = COALESCE(NULLIF(EXCLUDED.duration, 0), videos.duration),
       privacy_status = EXCLUDED.privacy_status,
       published_at   = EXCLUDED.published_at,
-      updated_at     = EXCLUDED.updated_at
-  `;
-
-  // 5. Clean up removed/deleted videos:
-  // Delete any records currently in the database for this playlist that are no longer in YouTube's active list
-  const currentVideoIds = videoRecords.map((r) => r.youtube_video_id);
-  await sql`
+      updated_at     = NOW()
+    WHERE (
+      videos.playlist_id, videos.title, videos.description, videos.thumbnail_url,
+      videos.position, videos.duration, videos.privacy_status, videos.published_at
+    ) IS DISTINCT FROM (
+      EXCLUDED.playlist_id, EXCLUDED.title, EXCLUDED.description, EXCLUDED.thumbnail_url,
+      EXCLUDED.position, COALESCE(NULLIF(EXCLUDED.duration, 0), videos.duration),
+      EXCLUDED.privacy_status, EXCLUDED.published_at
+    )
+    RETURNING id
+  `,
+    sql`
     DELETE FROM videos
     WHERE playlist_id = ${playlistId}
-      AND NOT (youtube_video_id = ANY(${currentVideoIds}))
-  `;
+      AND NOT (youtube_video_id = ANY(${videoIdsList}))
+    RETURNING id
+  `,
+  ]);
 
   return {
     synced: videoRecords.length,
+    changed: upserted.length + deleted.length,
     playlistId,
   };
 }
 
 export interface MultiSyncResult {
   totalSynced: number;
+  totalChanged: number;
   succeeded: number;
   failed: number;
   results: {
     id: string;
     name?: string;
     synced?: number;
+    changed?: number;
     error?: string;
   }[];
   errors: { id: string; name?: string; error: string }[];
@@ -360,6 +375,7 @@ export async function syncMultiplePlaylists(
     id: string;
     name?: string;
     synced?: number;
+    changed?: number;
     error?: string;
   }[] = [];
   const errors: { id: string; name?: string; error: string }[] = [];
@@ -372,7 +388,7 @@ export async function syncMultiplePlaylists(
 
       try {
         const res = await syncPlaylist(pl.id);
-        results.push({ id: pl.id, name: pl.name, synced: res.synced });
+        results.push({ id: pl.id, name: pl.name, synced: res.synced, changed: res.changed });
       } catch (err: unknown) {
         const errorMsg =
           err instanceof Error ? err.message : "Unknown sync error";
@@ -388,10 +404,12 @@ export async function syncMultiplePlaylists(
   await Promise.all(workers);
 
   const totalSynced = results.reduce((acc, r) => acc + (r.synced || 0), 0);
+  const totalChanged = results.reduce((acc, r) => acc + (r.changed || 0), 0);
   const succeeded = results.filter((r) => typeof r.synced === "number").length;
 
   return {
     totalSynced,
+    totalChanged,
     succeeded,
     failed: errors.length,
     results,

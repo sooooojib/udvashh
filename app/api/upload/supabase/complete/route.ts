@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { sql } from "@/lib/db";
-import { revalidatePath } from "next/cache";
+import { revalidateTag } from "next/cache";
+import { cacheTags } from "@/lib/db/cache-tags";
 
 function isAdmin(sessionEmail?: string): boolean {
   const adminEmail = process.env.ADMIN_EMAIL;
@@ -54,12 +55,8 @@ export async function POST(request: NextRequest) {
       RETURNING *
     `;
 
-    revalidatePath("/", "layout");
-    revalidatePath("/live-classes", "page");
-    revalidatePath("/intensive-classes", "page");
-    revalidatePath("/subject-hacks", "page");
-    revalidatePath(`/watch/[videoId]`, "page");
-    revalidatePath(`/dashboard`, "page");
+    revalidateTag(cacheTags.pdfs, { expire: 0 });
+
 
     return NextResponse.json({
       success: true,

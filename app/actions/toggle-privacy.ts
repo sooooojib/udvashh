@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { getSession } from "@/lib/auth/session";
 import { sql } from "@/lib/db";
+import { cacheTags } from "@/lib/db/cache-tags";
 import { updateVideoPrivacy } from "@/lib/youtube/youtube-oauth";
 import type { VideoPrivacyStatus } from "@/lib/youtube/youtube-oauth";
 
@@ -61,13 +62,8 @@ export async function toggleVideoPrivacy(
       WHERE youtube_video_id = ${youtubeVideoId}
     `;
 
-    // 5. Revalidate cache on all pages displaying videos
-    revalidatePath("/dashboard");
-    revalidatePath("/live-classes");
-    revalidatePath("/intensive-classes");
-    revalidatePath("/subject-hacks");
-    revalidatePath(`/watch/${youtubeVideoId}`);
-    revalidateTag("videos-catalog", "default");
+    // 5. Refresh the cached video list
+    updateTag(cacheTags.catalog);
 
     return {
       success: true,

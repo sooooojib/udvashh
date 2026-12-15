@@ -1,6 +1,8 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { getSession } from "@/lib/auth/session";
+import { cacheTags } from "@/lib/db/cache-tags";
 import { syncAllPrivacyStatuses, type PrivacySyncResult } from "@/lib/youtube/privacy-sync";
 
 export async function syncPrivacyStatusesAction(): Promise<PrivacySyncResult> {
@@ -34,11 +36,7 @@ export async function syncPrivacyStatusesAction(): Promise<PrivacySyncResult> {
   const result = await syncAllPrivacyStatuses();
 
   if (result.success && result.updatedCount > 0) {
-    const { revalidatePath } = await import("next/cache");
-    revalidatePath("/dashboard");
-    revalidatePath("/live-classes");
-    revalidatePath("/intensive-classes");
-    revalidatePath("/subject-hacks");
+    updateTag(cacheTags.catalog);
   }
 
   return result;

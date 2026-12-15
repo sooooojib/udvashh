@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { getSession } from "@/lib/auth/session";
+import { cacheTags } from "@/lib/db/cache-tags";
 import { syncPlaylist, syncMultiplePlaylists } from "@/lib/youtube/sync";
 
 export interface IntensiveSyncResult {
@@ -57,7 +58,7 @@ export async function syncIntensiveNow(
 
       const { totalSynced, succeeded, failed, errors } = await syncMultiplePlaylists(INTENSIVE_PLAYLISTS, 3);
 
-      revalidateTag("videos-catalog", "default");
+      updateTag(cacheTags.catalog);
 
       if (failed > 0 && succeeded === 0) {
         return {
@@ -82,7 +83,7 @@ export async function syncIntensiveNow(
 
     const result = await syncPlaylist(targetPlaylist);
 
-    revalidateTag("videos-catalog", "default");
+    updateTag(cacheTags.catalog);
 
     return {
       success: true,

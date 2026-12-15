@@ -1,4 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { revalidateTag } from "next/cache";
+import { cacheTags } from "@/lib/db/cache-tags";
 import { syncPlaylist, syncMultiplePlaylists } from "@/lib/youtube/sync";
 import { KNOWN_PLAYLISTS } from "@/lib/youtube/playlists";
 
@@ -35,6 +37,7 @@ export async function GET(request: NextRequest) {
     // If a specific playlist is requested
     if (targetPlaylistId && targetPlaylistId !== "all") {
       const result = await syncPlaylist(targetPlaylistId);
+      if (result.changed > 0) revalidateTag(cacheTags.catalog, { expire: 0 });
       return NextResponse.json({ success: true, ...result });
     }
 
@@ -51,12 +54,15 @@ export async function GET(request: NextRequest) {
       ...SUBJECT_HACKS_PLAYLISTS,
     ];
 
-    const { totalSynced, succeeded, failed, results, errors } =
+    const { totalSynced, totalChanged, succeeded, failed, results, errors } =
       await syncMultiplePlaylists(allPlaylists, 4);
+
+    if (totalChanged > 0) revalidateTag(cacheTags.catalog, { expire: 0 });
 
     return NextResponse.json({
       success: failed === 0 || succeeded > 0,
       totalSynced,
+      totalChanged,
       succeeded,
       failed,
       playlistsProcessed: results.length,

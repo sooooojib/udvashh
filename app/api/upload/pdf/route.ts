@@ -3,7 +3,8 @@ import { getSession } from "@/lib/auth/session";
 import { sql } from "@/lib/db";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { uploadPdfToGoogleDrive } from "@/lib/drive/drive-upload";
-import { revalidatePath } from "next/cache";
+import { revalidateTag } from "next/cache";
+import { cacheTags } from "@/lib/db/cache-tags";
 
 export async function POST(request: NextRequest) {
   try {
@@ -102,12 +103,8 @@ export async function POST(request: NextRequest) {
       newPdf = inserted[0];
     }
 
-    revalidatePath("/", "layout");
-    revalidatePath("/live-classes", "page");
-    revalidatePath("/intensive-classes", "page");
-    revalidatePath("/subject-hacks", "page");
-    revalidatePath(`/watch/[videoId]`, "page");
-    revalidatePath(`/dashboard`, "page");
+    revalidateTag(cacheTags.pdfs, { expire: 0 });
+
 
     return NextResponse.json({ success: true, pdf: newPdf });
   } catch (err: unknown) {

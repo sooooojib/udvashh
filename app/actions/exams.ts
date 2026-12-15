@@ -1,8 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
 import { sql } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { cacheTags } from "@/lib/db/cache-tags";
+import { getCachedUserAttempts, type UserAttempt } from "@/lib/db/cached-catalog";
+import { getCachedExamQuestions } from "@/lib/db/cached-exams";
+import type { ExamQuestion } from "@/lib/exams";
 
 export interface ExamAttempt {
   id: string;
@@ -57,8 +61,7 @@ export async function submitExamAttempt(
         updated_at = NOW()
     `;
 
-    revalidatePath("/exams");
-    revalidatePath("/dashboard");
+    updateTag(cacheTags.userAttempts(session.id));
 
     return { success: true };
   } catch (err) {
@@ -70,27 +73,11 @@ export async function submitExamAttempt(
 /**
  * Retrieves all exam attempts for the currently logged-in user.
  */
-export async function getUserExamAttempts(): Promise<Record<string, { score: number; total: number; selectedAnswers: Record<string, string> }>> {
+export async function getUserExamAttempts(): Promise<Record<string, UserAttempt>> {
   try {
     const session = await getSession();
     if (!session) return {};
-
-    const rows = await sql`
-      SELECT exam_id, score, total_questions, selected_answers
-      FROM exam_attempts
-      WHERE user_id = ${session.id}
-    `;
-
-    const result: Record<string, { score: number; total: number; selectedAnswers: Record<string, string> }> = {};
-    for (const row of rows) {
-      result[row.exam_id] = {
-        score: row.score,
-        total: row.total_questions,
-        selectedAnswers: row.selected_answers || {},
-      };
-    }
-
-    return result;
+    return await getCachedUserAttempts(session.id);
   } catch (err) {
     console.error("[Neon] Failed to fetch user exam attempts:", err);
     return {};
@@ -98,25 +85,11 @@ export async function getUserExamAttempts(): Promise<Record<string, { score: num
 }
 
 /**
- * Loads questions for a single exam on-demand from local server memory (0 DB queries).
- * Eliminates embedding 5.09 MB of question JSON in the initial /exams page load.
+ * Loads questions for a single exam on demand, so the /exams page does not embed
+ * 5 MB of question JSON.
  */
-export async function getExamQuestions(examId: string) {
-  try {
-    const { sql } = await import("@/lib/db");
-    const rows = await sql`
-      SELECT questions FROM exams WHERE id = ${examId} LIMIT 1
-    `;
-    if (rows && rows.length > 0 && Array.isArray(rows[0].questions)) {
-      return rows[0].questions;
-    }
-  } catch (err) {
-    console.warn(`[Neon] Failed to fetch questions for ${examId}, falling back to local:`, err);
-  }
-
-  const { getAllExams } = await import("@/lib/exams");
-  const exams = getAllExams();
-  const exam = exams.find((e) => e.id === examId);
-  return exam?.questions || [];
+export async function getExamQuestions(examId: string): Promise<ExamQuestion[]> {
+  const session = await getSession();
+  if (!session) return [];
+  return getCachedExamQuestions(examId);
 }
-

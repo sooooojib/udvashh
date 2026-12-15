@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { sql } from "@/lib/db";
 import { getSession } from "@/lib/auth/session";
+import { cacheTags, expireTagQuietly } from "@/lib/db/cache-tags";
 
 export async function toggleWatched(
   videoId: string,
@@ -49,11 +50,7 @@ export async function toggleWatched(
       }
   `;
 
-  revalidatePath("/dashboard");
-  revalidatePath("/live-classes");
-  revalidatePath("/intensive-classes");
-  revalidatePath("/subject-hacks");
-  revalidateTag(`user-progress-${session.id}`, "default");
+  updateTag(cacheTags.userProgress(session.id));
 }
 
 export async function saveVideoDuration(
@@ -61,6 +58,8 @@ export async function saveVideoDuration(
   durationSeconds: number
 ): Promise<void> {
   if (!videoId || !durationSeconds || durationSeconds <= 0) return;
+  const session = await getSession();
+  if (!session) return;
   const cleanDuration = Math.round(durationSeconds);
   try {
     const updated = await sql`
@@ -70,8 +69,7 @@ export async function saveVideoDuration(
       RETURNING id
     `;
     if (updated.length > 0) {
-      revalidateTag("videos-catalog", "default");
-      revalidatePath("/dashboard");
+      expireTagQuietly(cacheTags.catalog);
     }
   } catch (error) {
     console.error("Failed to save video duration:", error);
@@ -126,11 +124,11 @@ export async function updatePlaybackProgress(
       END
   `;
 
-  // Only revalidate dashboard when the video is nearly finished (auto-marked watched)
-  // Avoid heavy dashboard re-rendering on routine playback heartbeat pings
+  // Re-render only when the video was auto-marked watched, not on routine saves
   if (isNearlyFinished) {
-    revalidatePath("/dashboard");
-    revalidateTag(`user-progress-${session.id}`, "default");
+    updateTag(cacheTags.userProgress(session.id));
+  } else {
+    expireTagQuietly(cacheTags.userProgress(session.id));
   }
 }
 
@@ -150,7 +148,7 @@ export async function removeFromCurrentlyWatching(
         AND video_id = ${videoId}
     `;
 
-    revalidatePath("/dashboard");
+    updateTag(cacheTags.userProgress(session.id));
     return { success: true };
   } catch (error) {
     console.error("Failed to remove from currently watching:", error);

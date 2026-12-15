@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { sql } from "@/lib/db";
 import {
-  getCachedDashboardVideos,
-  getCachedWatchedVideoIds,
+  getCachedUserProgress,
+  getCachedVideos,
 } from "@/lib/db/cached-catalog";
 import { getSession } from "@/lib/auth/session";
+import { getUserExamAttempts } from "@/app/actions/exams";
 import {
   WatchProgressBar,
   type CompletedVideoItem,
@@ -58,59 +58,41 @@ export default async function DashboardPage() {
   const subjectHacksPlaylistIds = SUBJECT_HACKS_PLAYLISTS.map((p) => p.id);
   const allKnownPlaylistIds = [...livePlaylistIds, ...intensivePlaylistIds, ...subjectHacksPlaylistIds];
 
-  // Batch all dashboard queries in parallel (cached video catalog + cached user progress = 0 redundant DB hits)
-  const [
-    videos,
-    watchedIdsArray,
-    attemptsResult,
-    currentlyWatchingRows,
-    completedVideosRows,
-  ] = await Promise.all([
-    getCachedDashboardVideos(allKnownPlaylistIds),
-    getCachedWatchedVideoIds(session.id),
-    sql`
-      SELECT count(*)::int as count FROM exam_attempts
-      WHERE user_id = ${session.id}
-    `.catch(() => [{ count: 0 }]),
-    sql`
-      SELECT 
-        v.id,
-        v.youtube_video_id,
-        v.title,
-        v.thumbnail_url,
-        v.duration,
-        v.playlist_id,
-        wp.progress_seconds,
-        wp.last_watched_at,
-        wp.updated_at
-      FROM watch_progress wp
-      JOIN videos v ON v.id = wp.video_id
-      WHERE wp.user_id = ${session.id}
-        AND wp.watched = false
-        AND wp.progress_seconds > 10
-      ORDER BY COALESCE(wp.last_watched_at, wp.updated_at) DESC
-      LIMIT 6
-    `.catch(() => []),
-    sql`
-      SELECT 
-        v.id,
-        v.youtube_video_id,
-        v.title,
-        v.description,
-        v.thumbnail_url,
-        v.duration,
-        v.playlist_id,
-        wp.watched_at,
-        EXISTS(SELECT 1 FROM video_pdfs vp WHERE vp.video_id = v.id) AS has_pdf,
-        (SELECT COUNT(*)::int FROM video_pdfs vp WHERE vp.video_id = v.id) AS pdf_count
-      FROM watch_progress wp
-      JOIN videos v ON v.id = wp.video_id
-      WHERE wp.user_id = ${session.id}
-        AND wp.watched = true
-        AND v.playlist_id = ANY(${allKnownPlaylistIds})
-      ORDER BY COALESCE(wp.watched_at, wp.updated_at) DESC
-    `.catch(() => []),
+  // All cached: a repeat visit runs no Neon queries
+  const [allVideos, userProgress, userAttempts] = await Promise.all([
+    getCachedVideos(),
+    getCachedUserProgress(session.id),
+    getUserExamAttempts(),
   ]);
+
+  const knownPlaylistIds = new Set(allKnownPlaylistIds);
+  const videos = allVideos.filter((v) => v.playlist_id && knownPlaylistIds.has(v.playlist_id));
+  const videoById = new Map(allVideos.map((v) => [v.id, v]));
+  const watchedIds = new Set(userProgress.filter((p) => p.watched).map((p) => p.video_id));
+
+  // ISO timestamps sort correctly as strings
+  const newestFirst = (a: string | null, b: string | null) => (b ?? "").localeCompare(a ?? "");
+
+  const currentlyWatchingRows = userProgress
+    .filter((p) => !p.watched && p.progress_seconds > 10)
+    .sort((a, b) =>
+      newestFirst(a.last_watched_at ?? a.updated_at, b.last_watched_at ?? b.updated_at)
+    )
+    .flatMap((p) => {
+      const video = videoById.get(p.video_id);
+      return video ? [{ ...video, ...p }] : [];
+    })
+    .slice(0, 6);
+
+  const completedVideosRows = userProgress
+    .filter((p) => p.watched)
+    .sort((a, b) => newestFirst(a.watched_at ?? a.updated_at, b.watched_at ?? b.updated_at))
+    .flatMap((p) => {
+      const video = videoById.get(p.video_id);
+      return video?.playlist_id && knownPlaylistIds.has(video.playlist_id)
+        ? [{ ...video, ...p }]
+        : [];
+    });
 
   // Separate live vs intensive vs subject hacks videos
   const liveVideos = videos.filter((v) =>
@@ -122,8 +104,6 @@ export default async function DashboardPage() {
   const subjectHacksVideos = videos.filter((v) =>
     v.playlist_id ? subjectHacksPlaylistIds.includes(v.playlist_id) : false
   );
-
-  const watchedIds = new Set(watchedIdsArray);
 
   // Live Classes stats
   const totalVideos = liveVideos.length;
@@ -142,7 +122,7 @@ export default async function DashboardPage() {
 
   // Exam stats & User Attempts for Live Exams Hub
   const examStats = getExamStats();
-  const userExamAttemptsCount = attemptsResult[0]?.count || 0;
+  const userExamAttemptsCount = Object.keys(userAttempts).length;
   const examPercent = examStats.total > 0 ? Math.round((userExamAttemptsCount / examStats.total) * 100) : 0;
 
   // All playlists for Dashboard sync
@@ -182,7 +162,7 @@ export default async function DashboardPage() {
       playlist_id: row.playlist_id,
       progress_seconds: row.progress_seconds,
       last_watched_at: row.last_watched_at,
-      updated_at: row.updated_at,
+      updated_at: row.updated_at ?? "",
       moduleName,
       moduleHref,
       moduleType,

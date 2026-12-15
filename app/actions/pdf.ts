@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { updateTag } from "next/cache";
 import { getSession } from "@/lib/auth/session";
 import { sql } from "@/lib/db";
+import { cacheTags } from "@/lib/db/cache-tags";
 import { createAdminClient } from "@/utils/supabase/admin";
 import {
   extractGoogleDriveFileId,
@@ -30,25 +31,6 @@ function verifyAdmin(sessionEmail?: string): boolean {
     .split(",")
     .map((e) => e.trim().toLowerCase());
   return allowedEmails.includes(sessionEmail?.toLowerCase() || "");
-}
-
-function revalidatePdfRoutes(videoId?: string) {
-  revalidatePath("/", "layout");
-  revalidatePath("/live-classes", "page");
-  revalidatePath("/intensive-classes", "page");
-  revalidatePath("/subject-hacks", "page");
-  revalidatePath("/dashboard", "page");
-  revalidatePath("/watch/[videoId]", "page");
-  if (videoId) {
-    revalidatePath(`/watch/${videoId}`, "page");
-    try {
-      revalidateTag(`video-pdfs-${videoId}`, "default");
-    } catch {
-      // ignore
-    }
-  }
-  revalidateTag("videos-catalog", "default");
-  revalidateTag("video-pdfs", "default");
 }
 
 /**
@@ -131,7 +113,7 @@ export async function uploadDirectPdf(
 
     const newPdf = inserted[0] as unknown as VideoPdfItem;
 
-    revalidatePdfRoutes(videoId);
+    updateTag(cacheTags.pdfs);
 
     return {
       success: true,
@@ -199,7 +181,7 @@ export async function addDrivePdf({
 
     const newPdf = inserted[0] as unknown as VideoPdfItem;
 
-    revalidatePdfRoutes(videoId);
+    updateTag(cacheTags.pdfs);
 
     return {
       success: true,
@@ -243,7 +225,7 @@ export async function deleteVideoPdf({
     `;
 
     if (rows.length === 0) {
-      revalidatePdfRoutes(videoId);
+      updateTag(cacheTags.pdfs);
       return { success: true, message: "PDF removed." };
     }
 
@@ -272,7 +254,7 @@ export async function deleteVideoPdf({
     // 4. Delete row from Neon DB
     await sql`DELETE FROM video_pdfs WHERE id = ${pdfId}`;
 
-    revalidatePdfRoutes(videoId);
+    updateTag(cacheTags.pdfs);
 
     return { success: true, message: "PDF removed successfully." };
   } catch (error: unknown) {
@@ -331,7 +313,7 @@ export async function uploadPdfToDriveAction(
 
     const newPdf = inserted[0] as unknown as VideoPdfItem;
 
-    revalidatePdfRoutes(videoId);
+    updateTag(cacheTags.pdfs);
 
     return {
       success: true,

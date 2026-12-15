@@ -1,48 +1,31 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
-import { sql } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+/**
+ * Daily cron that stops Supabase pausing the project for inactivity. It does not
+ * touch Neon, which wakes by itself and is billed while awake.
+ * Vercel sends CRON_SECRET automatically once that variable is set.
+ */
+export async function GET(request: NextRequest) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (cronSecret && request.headers.get("authorization") !== `Bearer ${cronSecret}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const started = Date.now();
-
-  // Ping Supabase Storage + Neon DB in parallel
-  const [supabaseResult, neonResult] = await Promise.allSettled([
-    // 1. Supabase Storage ping
-    (async () => {
-      const supabase = createAdminClient();
-      const { data, error } = await supabase.storage.listBuckets();
-      if (error) throw new Error(error.message);
-      return { buckets: data?.length ?? 0 };
-    })(),
-
-    // 2. Neon DB ping
-    (async () => {
-      const rows = await sql`SELECT COUNT(*) AS total FROM exams`;
-      return { examCount: Number(rows[0]?.total ?? 0) };
-    })(),
-  ]);
-
-  const elapsed = Date.now() - started;
-
-  const supabase = supabaseResult.status === "fulfilled"
-    ? { ok: true, ...supabaseResult.value }
-    : { ok: false, error: (supabaseResult.reason as Error)?.message };
-
-  const neon = neonResult.status === "fulfilled"
-    ? { ok: true, ...neonResult.value }
-    : { ok: false, error: (neonResult.reason as Error)?.message };
-
-  const allHealthy = supabase.ok && neon.ok;
-
-  return NextResponse.json(
-    {
-      success: allHealthy,
+  try {
+    const { data, error } = await createAdminClient().storage.listBuckets();
+    if (error) throw new Error(error.message);
+    return NextResponse.json({
+      success: true,
       timestamp: new Date().toISOString(),
-      elapsedMs: elapsed,
-      services: { supabase, neon },
-    },
-    { status: allHealthy ? 200 : 502 }
-  );
+      elapsedMs: Date.now() - started,
+      services: { supabase: { ok: true, buckets: data?.length ?? 0 } },
+    });
+  } catch (err) {
+    console.error("[keepalive] Supabase ping failed:", err);
+    return NextResponse.json({ success: false }, { status: 502 });
+  }
 }

@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { sql } from "@/lib/db";
@@ -67,7 +66,6 @@ export async function login(
     return { error: `Login failed: ${msg}` };
   }
 
-  revalidatePath("/", "layout");
   redirect(redirectTo);
 }
 
@@ -132,6 +130,5 @@ export async function signup(
 
 export async function logout(): Promise<void> {
   await clearSession();
-  revalidatePath("/", "layout");
   redirect("/login");
 }
