@@ -1,10 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
+import { getSessionSecret } from "@/lib/auth/secret";
 
 const SESSION_COOKIE = "ud_session";
-const SECRET = new TextEncoder().encode(
-  process.env.SESSION_SECRET || "udvashh-neon-secret-please-set-in-env-32chars"
-);
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -30,7 +28,7 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   if (token) {
     try {
-      const { payload } = await jwtVerify(token, SECRET);
+      const { payload } = await jwtVerify(token, getSessionSecret());
       if (payload.id && payload.email) {
         isAuthenticated = true;
       }

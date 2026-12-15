@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { sql } from "@/lib/db";
 import { createSession, clearSession } from "@/lib/auth/session";
+import { safeRedirectPath } from "@/lib/utils/safe-redirect";
 
 export type AuthActionResult = {
   error?: string;
@@ -19,7 +20,7 @@ export async function login(
 ): Promise<AuthActionResult> {
   const email = (formData.get("email") as string)?.trim().toLowerCase();
   const password = formData.get("password") as string;
-  const redirectTo = (formData.get("redirectTo") as string) || "/dashboard";
+  const redirectTo = safeRedirectPath(formData.get("redirectTo") as string | null);
 
   if (!email || !password) {
     return { error: "Please enter both email and password." };

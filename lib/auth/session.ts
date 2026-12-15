@@ -1,10 +1,8 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { getSessionSecret } from "@/lib/auth/secret";
 
 const SESSION_COOKIE = "ud_session";
-const SECRET = new TextEncoder().encode(
-  process.env.SESSION_SECRET || "udvashh-neon-secret-please-set-in-env-32chars"
-);
 
 export interface SessionUser {
   id: string;
@@ -16,7 +14,7 @@ export async function createSession(user: SessionUser): Promise<void> {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("30d")
-    .sign(SECRET);
+    .sign(getSessionSecret());
 
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, {
@@ -34,7 +32,7 @@ export async function getSession(): Promise<SessionUser | null> {
     const token = cookieStore.get(SESSION_COOKIE)?.value;
     if (!token) return null;
 
-    const { payload } = await jwtVerify(token, SECRET);
+    const { payload } = await jwtVerify(token, getSessionSecret());
     if (!payload.id || !payload.email) return null;
 
     return { id: payload.id as string, email: payload.email as string };

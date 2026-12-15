@@ -3,6 +3,15 @@ import { exchangeGoogleCodeForTokens } from "@/lib/drive/drive-upload";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get("code");
@@ -12,7 +21,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse(
       `<html><body style="font-family:sans-serif;padding:40px;text-align:center;">
         <h1 style="color:#ef4444;">Authorization Denied</h1>
-        <p>${error}</p>
+        <p>${escapeHtml(error)}</p>
       </body></html>`,
       { headers: { "Content-Type": "text/html" } }
     );
@@ -74,7 +83,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse(
       `<html><body style="font-family:sans-serif;padding:40px;text-align:center;">
         <h1 style="color:#ef4444;">Connection Failed</h1>
-        <p>${msg}</p>
+        <p>${escapeHtml(msg)}</p>
       </body></html>`,
       { headers: { "Content-Type": "text/html" } }
     );
