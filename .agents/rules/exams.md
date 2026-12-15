@@ -3,9 +3,9 @@
 > This rule automatically guides all AI interactions regarding exams, scrapers, questions, LaTeX, and performance in the Udvashh repository. Full reference: `docs/EXAMS_AUDIT.md`.
 
 ## 1. Exam Inventory & Metadata
-- **Current total**: 100 exams (4,343 questions) stored in `data/exams.json` and Neon DB `exams` table.
-- **Breakdown**: 72 Daily Live Exams, 19 Weekly Live Exams, 9 Written Exams.
-- **Latest Scraped Exam**: `Daily Live Exam General Science-07` (`21 Sep, 2026 12:00 AM to 22 Sep, 2026 08:00 AM`).
+- **Current total**: 180 exams (7,785 questions) stored in `data/exams.json` and Neon DB `exams` table.
+- **Breakdown**: 121 Daily Live Exams, 40 Weekly Live Exams, 19 Written Exams.
+- **Latest Scraped Exam**: `Daily Live Exam Bangladesh Affairs-18` (`13 Dec, 2026 12:00 AM to 14 Dec, 2026 08:00 AM`).
 - **Course**: `51st BCS Progressive Service - 51st BCS Preli Written Combined Program`.
 
 ## 2. Scraped Data Formatting Rules
@@ -21,7 +21,7 @@
 - Use `getConnectedDailyExam(videoTitle)` in `lib/exams.ts` for instant synchronous lookup.
 
 ## 4. Critical Performance Constraint
-- **NEVER SELECT the `questions` column on general page loads**. It is 5.09 MB of JSON and will freeze Neon Serverless for 30–40 seconds.
+- **NEVER SELECT the `questions` column on general page loads**. It is about 9 MB of JSON and will freeze Neon Serverless for 30–40 seconds.
 - Use the in-memory cache `getAllExams()` from `lib/exams.ts` for listing, stats, and badges.
 - Only load `questions` when a student actively opens a specific exam modal.
 

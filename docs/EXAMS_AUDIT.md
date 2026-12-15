@@ -9,24 +9,24 @@
 
 ### Current Dataset Overview
 - **Storage Location**: `data/exams.json` & Neon PostgreSQL `exams` table.
-- **Total Exams**: **107 exams**
-- **Total Questions**: **4,660 questions**
+- **Total Exams**: **180 exams**
+- **Total Questions**: **7,785 questions**
 - **Question Types**:
-  - **MCQ Exams**: 96 exams (30, 50, or 100 MCQs each, with 4 choices A–D and detailed explanations).
-  - **Written Exams**: 11 exams (comprehensive subjective questions with detailed written solutions, sub-parts, and mark breakdowns).
+  - **MCQ Exams**: 161 exams (30, 50, or 100 MCQs each, with 4 choices A–D and detailed explanations).
+  - **Written Exams**: 19 exams (comprehensive subjective questions with detailed written solutions, sub-parts, and mark breakdowns).
 
 ### Categories Breakdown
-1. **Daily Live Exams** (`category: "daily"`): **72 exams** (connected directly to Live Class lectures).
-2. **Weekly Live Exams** (`category: "weekly"`): **24 exams** (multi-subject / milestone tests, up to Progressive Weekly Live Exam-24).
-3. **Written / Biweekly Exams** (`category: "written"`): **11 exams** (subjective written tests with solve sheets, up to Written Biweekly Live Exam-11).
+1. **Daily Live Exams** (`category: "daily"`): **121 exams** (connected directly to Live Class lectures).
+2. **Weekly Live Exams** (`category: "weekly"`): **40 exams** (multi-subject / milestone tests, up to Progressive Weekly Live Exam-40).
+3. **Written / Biweekly Exams** (`category: "written"`): **19 exams** (subjective written tests with solve sheets, up to Written Biweekly Live Exam-19).
 
 ### Scraper Metadata & Timeline
 - **Course**: `51st BCS Progressive Service - 51st BCS Preli Written Combined Program`
 - **Latest Scraped Exam**:
-  - **Title**: `Progressive Weekly Live Exam-24`
-  - **Date & Time**: `28 Sep, 2026 12:00 AM to 29 Sep, 2026 08:00 AM`
-  - **Duration**: `1 h`
-  - **Total Questions**: `100`
+  - **Title**: `Daily Live Exam Bangladesh Affairs-18`
+  - **Date & Time**: `13 Dec, 2026 12:00 AM to 14 Dec, 2026 08:00 AM`
+  - **Duration**: `15 min`
+  - **Total Questions**: `30`
 - **Earliest Scraped Exam in Dataset**:
   - **Title**: `Daily Live Exam International Affairs-01`
   - **Date & Time**: `16 May, 2026 12:00 AM to 17 May, 2026 06:00 AM`
@@ -170,8 +170,8 @@ Every Live Class lecture connects to its corresponding Daily Live Exam.
 ## 6. CRITICAL PERFORMANCE RULES (DO NOT VIOLATE)
 
 ### ⚠️ NEVER Select the `questions` Column on Page Loads
-- The `questions` column contains **5.09 Megabytes** of question and solution JSON.
-- If a server component (e.g. `app/watch/[videoId]/page.tsx`, `app/exams/page.tsx`, or dashboard) queries `SELECT questions FROM exams` across all exams, Neon Serverless has to transfer 5MB+ over the network, causing a **30 to 40 second page load freeze**.
+- The `questions` column contains about **9 Megabytes** of question and solution JSON.
+- If a server component (e.g. `app/watch/[videoId]/page.tsx`, `app/exams/page.tsx`, or dashboard) queries `SELECT questions FROM exams` across all exams, Neon Serverless has to transfer about 9 MB over the network, causing a **30 to 40 second page load freeze**.
 - **Rules**:
   1. For listing exams, cards, badges, and stats: **USE IN-MEMORY `getAllExams()`** or `SELECT id, title, category, subject, type, duration, total_questions FROM exams`. This executes in **0.01ms**.
   2. For the watch page: `getConnectedDailyExam(videoTitle)` retrieves the connected exam synchronously from the in-memory cache without hitting the database.

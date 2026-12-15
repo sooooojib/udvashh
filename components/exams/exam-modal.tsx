@@ -26,7 +26,6 @@ import { cn } from "@/lib/utils";
 import { ExamItem, ExamQuestion } from "@/lib/exams";
 import { LatexRenderer } from "./latex-renderer";
 import { WrittenQuestionRenderer } from "./written-question";
-import { formatSolution } from "@/lib/format-solution";
 import { ExamImageDropzone, compressImageToWebP, DropzoneTarget } from "./exam-image-dropzone";
 import { InterLineSolution } from "./inter-line-solution";
 
@@ -678,19 +677,18 @@ export function ExamModal({
                     </div>
                   </div>
 
-                  {/* Section Diagram: Render ONLY if section actually contains diagrams/images */}
-                  {((q.questionImages && q.questionImages.length > 0) ||
-                    (q.solutionImages && q.solutionImages.length > 0)) && (
+                  {/* Question diagrams. Solution diagrams are shown between the solution lines below */}
+                  {q.questionImages && q.questionImages.length > 0 && (
                     <ExamImageDropzone
                       examId={exam.id}
                       questionNumber={q.number || idx + 1}
-                      target="solution"
-                      images={[...(q.questionImages || []), ...(q.solutionImages || [])]}
+                      target="question"
+                      images={q.questionImages}
                       isAdmin={canUpload}
                       label="Section Diagram"
-                      onImageAdded={(url) => handleImageAdded(q.number || idx + 1, "solution", url)}
-                      onImageDeleted={(url) => handleImageDeleted(q.number || idx + 1, "solution", url)}
-                      onImageUpdated={(oldUrl, newUrl) => handleImageUpdated(q.number || idx + 1, "solution", oldUrl, newUrl)}
+                      onImageAdded={(url) => handleImageAdded(q.number || idx + 1, "question", url)}
+                      onImageDeleted={(url) => handleImageDeleted(q.number || idx + 1, "question", url)}
+                      onImageUpdated={(oldUrl, newUrl) => handleImageUpdated(q.number || idx + 1, "question", oldUrl, newUrl)}
                     />
                   )}
 
@@ -700,7 +698,7 @@ export function ExamModal({
                   />
 
                   {/* Expandable Official Model Solution & Grading Guide */}
-                  {q.solution && (
+                  {(q.solution || (q.solutionImages && q.solutionImages.length > 0)) && (
                     <div className="mt-4 pt-3.5 border-t border-border/40">
                       <details className="group/sol rounded-xl border border-[#881337]/15 bg-[#881337]/[0.02] dark:border-[#881337]/25 dark:bg-[#881337]/[0.05] p-3 transition-colors">
                         <summary className="cursor-pointer list-none flex items-center justify-between text-xs sm:text-sm font-semibold text-[#881337] dark:text-[#FDA4AF] hover:opacity-85 select-none py-0.5">
@@ -713,10 +711,15 @@ export function ExamModal({
                           </span>
                         </summary>
                         <div className="mt-3.5 pt-3 border-t border-[#881337]/10 dark:border-[#881337]/20">
-                          <LatexRenderer
-                            content={formatSolution(q.solution)}
-                            as="div"
-                            className="text-sm sm:text-base leading-relaxed text-[#27272A]/90 dark:text-[#D1D9E0] whitespace-pre-wrap font-normal"
+                          <InterLineSolution
+                            examId={exam.id}
+                            questionNumber={q.number || idx + 1}
+                            solution={q.solution}
+                            solutionImages={q.solutionImages}
+                            isAdmin={canUpload}
+                            onImageAdded={(url) => handleImageAdded(q.number || idx + 1, "solution", url)}
+                            onImageDeleted={(url) => handleImageDeleted(q.number || idx + 1, "solution", url)}
+                            onImageUpdated={(oldUrl, newUrl) => handleImageUpdated(q.number || idx + 1, "solution", oldUrl, newUrl)}
                           />
                         </div>
                       </details>
