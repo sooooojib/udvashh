@@ -716,7 +716,7 @@ export function ExamModal({
 
                   {/* Model answer, shown in the same block as MCQ solutions */}
                   {mode === "solutions" && (
-                    <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 sm:p-5 space-y-3 dark:border-emerald-500/20 dark:bg-emerald-950/20">
+                    <div className="mx-auto w-full max-w-[57rem] rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 sm:p-5 space-y-3 dark:border-emerald-500/20 dark:bg-emerald-950/20">
                       <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400">
                         <Lightbulb className="h-4 w-4" />
                         <span>মডেল উত্তর (Solution):</span>
@@ -978,7 +978,7 @@ export function ExamModal({
                     (q.solution ||
                       (q.solutionImages && q.solutionImages.length > 0) ||
                       (q.solutionPdfs && q.solutionPdfs.length > 0)) && (
-                      <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 sm:p-5 space-y-3 dark:border-emerald-500/20 dark:bg-emerald-950/20">
+                      <div className="mx-auto w-full max-w-[57rem] rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 sm:p-5 space-y-3 dark:border-emerald-500/20 dark:bg-emerald-950/20">
                         <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400">
                           <Lightbulb className="h-4 w-4" />
                           <span>Solution & Explanation:</span>
