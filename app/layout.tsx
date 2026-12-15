@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Geist, JetBrains_Mono, Anek_Bangla } from "next/font/google";
+import { Plus_Jakarta_Sans, Geist, JetBrains_Mono, Anek_Bangla, Noto_Serif_Bengali } from "next/font/google";
 import { Header } from "@/components/header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TopProgressBar } from "@/components/top-progress-bar";
@@ -31,6 +31,14 @@ const anekBangla = Anek_Bangla({
   subsets: ["bengali", "latin"],
   weight: ["600", "700", "800"],
   display: "swap",
+});
+
+// Bangla reading text (questions, answers, titles). Anek Bangla above is only for the logo.
+const notoSerifBengali = Noto_Serif_Bengali({
+  variable: "--font-bangla-text",
+  subsets: ["bengali"],
+  display: "swap",
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -65,7 +73,7 @@ export default function RootLayout({
     <html
       lang="bn"
       suppressHydrationWarning
-      className={`${jakarta.variable} ${geistSans.variable} ${jetbrainsMono.variable} ${anekBangla.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${geistSans.variable} ${jetbrainsMono.variable} ${anekBangla.variable} ${notoSerifBengali.variable} h-full antialiased`}
     >
       <head>
         <link rel="preconnect" href="https://www.youtube.com" />

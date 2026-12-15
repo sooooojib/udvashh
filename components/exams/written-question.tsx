@@ -89,6 +89,14 @@ export function parseWrittenContent(rawText?: string | null): WrittenQuestionBlo
   return blocks;
 }
 
+/** Most model answers start by repeating their question, so it need not be shown twice. */
+export function repeatsQuestion(solution?: string | null, question?: string | null): boolean {
+  const letters = (text?: string | null) =>
+    (text || "").replace(/[^\p{L}\p{M}\p{N}]+/gu, "").replace(/^[কখগঘঙab]/, "");
+  const start = letters(question).slice(0, 28);
+  return Boolean(start) && letters(solution).slice(0, 400).includes(start);
+}
+
 export function WrittenQuestionRenderer({
   content,
   className,

@@ -4,7 +4,6 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowRight,
-  BookOpen,
   Camera,
   CheckCircle2,
   Clock,
@@ -25,7 +24,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { ExamItem, ExamQuestion } from "@/lib/exams";
 import { LatexRenderer } from "./latex-renderer";
-import { WrittenQuestionRenderer } from "./written-question";
+import { WrittenQuestionRenderer, repeatsQuestion } from "./written-question";
 import { ExamImageDropzone, compressImageToWebP, DropzoneTarget } from "./exam-image-dropzone";
 import { InterLineSolution } from "./inter-line-solution";
 
@@ -293,6 +292,30 @@ export function ExamModal({
 
   const isWritten = exam.type === "Written" || exam.category === "written";
   const canUpload = isAdmin && (mode === "solutions" || isWritten);
+
+  const switchMode = (next: "solutions" | "practice") => {
+    setActiveQuestionMenu(null);
+    if (next === mode) return;
+
+    // A written answer is much longer than its question, so the same scroll position
+    // would show another section. Stay on the section being read instead.
+    const container = scrollContainerRef.current;
+    const top = container?.getBoundingClientRect().top ?? 0;
+    const current =
+      isWritten && container && container.scrollTop > 0
+        ? Array.from(container.querySelectorAll<HTMLElement>("[data-section]")).find(
+            (el) => el.getBoundingClientRect().bottom > top + 80
+          )?.dataset.section
+        : undefined;
+
+    setMode(next);
+    if (isWritten) {
+      requestAnimationFrame(() => {
+        if (current) container?.querySelector(`[data-section="${current}"]`)?.scrollIntoView({ block: "start" });
+        else if (container) container.scrollTop = 0;
+      });
+    }
+  };
 
   const handleImageAdded = (qNum: number, target: "question" | "solution", newUrl: string) => {
     setQuestions((prev) => {
@@ -576,42 +599,38 @@ export function ExamModal({
             </h2>
 
             {/* Mode Switch Toggle: Full width on mobile, compact on desktop */}
-            {!isWritten && (
-              <div className="flex items-center rounded-xl bg-muted/70 p-0.5 sm:p-1 border border-border/40 dark:border-[#1F2C34] dark:bg-black/50 w-full sm:w-auto shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveQuestionMenu(null);
-                    setMode("practice");
-                  }}
-                  className={cn(
-                    "flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
-                    mode === "practice"
-                      ? "bg-[#881337] text-white shadow-xs font-bold dark:bg-[#881337] dark:text-white"
-                      : "text-muted-foreground hover:text-[#881337] dark:hover:text-[#FDA4AF]"
-                  )}
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Practice</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveQuestionMenu(null);
-                    setMode("solutions");
-                  }}
-                  className={cn(
-                    "flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
-                    mode === "solutions"
-                      ? "bg-[#881337] text-white shadow-xs font-bold dark:bg-[#881337] dark:text-white"
-                      : "text-muted-foreground hover:text-[#881337] dark:hover:text-[#FDA4AF]"
-                  )}
-                >
-                  <Lightbulb className="h-3.5 w-3.5" />
-                  <span>Solutions</span>
-                </button>
-              </div>
-            )}
+            <div className="flex items-center rounded-xl bg-muted/70 p-0.5 sm:p-1 border border-border/40 dark:border-[#1F2C34] dark:bg-black/50 w-full sm:w-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  switchMode("practice");
+                }}
+                className={cn(
+                  "flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
+                  mode === "practice"
+                    ? "bg-[#881337] text-white shadow-xs font-bold dark:bg-[#881337] dark:text-white"
+                    : "text-muted-foreground hover:text-[#881337] dark:hover:text-[#FDA4AF]"
+                )}
+              >
+                {isWritten ? <FileQuestion className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
+                <span>{isWritten ? "Questions" : "Practice"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  switchMode("solutions");
+                }}
+                className={cn(
+                  "flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap",
+                  mode === "solutions"
+                    ? "bg-[#881337] text-white shadow-xs font-bold dark:bg-[#881337] dark:text-white"
+                    : "text-muted-foreground hover:text-[#881337] dark:hover:text-[#FDA4AF]"
+                )}
+              >
+                <Lightbulb className="h-3.5 w-3.5" />
+                <span>Solutions</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -660,12 +679,12 @@ export function ExamModal({
           ) : isWritten ? (
             /* Written Exam Format */
             <div className="space-y-4 sm:space-y-6">
-              <div className="rounded-xl sm:rounded-2xl border border-[#881337]/20 bg-[#FFF1F2] p-3.5 sm:p-5 text-xs sm:text-sm text-[#881337] dark:border-[#881337]/30 dark:bg-[#881337]/20 dark:text-[#FFE4E6]">
-                📝 <strong>Written Exam Mode:</strong> This is a 3-hour descriptive question paper. Below are the question sections and full solutions.
-              </div>
-              {questions.map((q, idx) => (
+              {questions.map((q, idx) => {
+                const showQuestion = mode === "practice" || !repeatsQuestion(q.solution, q.question);
+                return (
                 <div
                   key={idx}
+                  data-section={idx}
                   className="rounded-xl sm:rounded-2xl border border-border/70 bg-card p-4 sm:p-8 space-y-3.5 sm:space-y-5 dark:border-[#1F2C34] dark:bg-[#111820]"
                 >
                   <div className="flex items-center justify-between border-b border-border/40 pb-2.5">
@@ -677,8 +696,8 @@ export function ExamModal({
                     </div>
                   </div>
 
-                  {/* Question diagrams. Solution diagrams are shown between the solution lines below */}
-                  {q.questionImages && q.questionImages.length > 0 && (
+                  {/* Question diagrams. Solution diagrams are shown between the solution lines */}
+                  {showQuestion && q.questionImages && q.questionImages.length > 0 && (
                     <ExamImageDropzone
                       examId={exam.id}
                       questionNumber={q.number || idx + 1}
@@ -693,40 +712,34 @@ export function ExamModal({
                   )}
 
                   {/* Sub-questions with dedicated Marks items/badges */}
-                  <WrittenQuestionRenderer
-                    content={q.content || q.question}
-                  />
+                  {showQuestion && <WrittenQuestionRenderer content={q.content || q.question} />}
 
-                  {/* Expandable Official Model Solution & Grading Guide */}
-                  {(q.solution || (q.solutionImages && q.solutionImages.length > 0)) && (
-                    <div className="mt-4 pt-3.5 border-t border-border/40">
-                      <details className="group/sol rounded-xl border border-[#881337]/15 bg-[#881337]/[0.02] dark:border-[#881337]/25 dark:bg-[#881337]/[0.05] p-3 transition-colors">
-                        <summary className="cursor-pointer list-none flex items-center justify-between text-xs sm:text-sm font-semibold text-[#881337] dark:text-[#FDA4AF] hover:opacity-85 select-none py-0.5">
-                          <span className="flex items-center gap-2">
-                            <BookOpen className="h-4 w-4" />
-                            <span>মডেল উত্তর ও নম্বর বণ্টন (Official Solution & Marking Guide)</span>
-                          </span>
-                          <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground group-open/sol:rotate-180 transition-transform">
-                            ▼
-                          </span>
-                        </summary>
-                        <div className="mt-3.5 pt-3 border-t border-[#881337]/10 dark:border-[#881337]/20">
-                          <InterLineSolution
-                            examId={exam.id}
-                            questionNumber={q.number || idx + 1}
-                            solution={q.solution}
-                            solutionImages={q.solutionImages}
-                            isAdmin={canUpload}
-                            onImageAdded={(url) => handleImageAdded(q.number || idx + 1, "solution", url)}
-                            onImageDeleted={(url) => handleImageDeleted(q.number || idx + 1, "solution", url)}
-                            onImageUpdated={(oldUrl, newUrl) => handleImageUpdated(q.number || idx + 1, "solution", oldUrl, newUrl)}
-                          />
-                        </div>
-                      </details>
+                  {/* Model answer, shown in the same block as MCQ solutions */}
+                  {mode === "solutions" && (
+                    <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 sm:p-5 space-y-3 dark:border-emerald-500/20 dark:bg-emerald-950/20">
+                      <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                        <Lightbulb className="h-4 w-4" />
+                        <span>মডেল উত্তর (Solution):</span>
+                      </div>
+                      {q.solution || (q.solutionImages && q.solutionImages.length > 0) ? (
+                        <InterLineSolution
+                          examId={exam.id}
+                          questionNumber={q.number || idx + 1}
+                          solution={q.solution}
+                          solutionImages={q.solutionImages}
+                          isAdmin={canUpload}
+                          onImageAdded={(url) => handleImageAdded(q.number || idx + 1, "solution", url)}
+                          onImageDeleted={(url) => handleImageDeleted(q.number || idx + 1, "solution", url)}
+                          onImageUpdated={(oldUrl, newUrl) => handleImageUpdated(q.number || idx + 1, "solution", oldUrl, newUrl)}
+                        />
+                      ) : (
+                        <p className="text-sm text-muted-foreground">No solution for this section.</p>
+                      )}
                     </div>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             /* MCQ Exam Format */

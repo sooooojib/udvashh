@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@600;700;800&family=Noto+Sans+Bengali:wght@100..900&display=swap');
 @import "tailwindcss";
 @import "katex/dist/katex.min.css";
 
@@ -78,11 +77,10 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-heading: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, monospace;
+  --font-heading: var(--font-heading), var(--font-bangla-text), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans), var(--font-bangla-text), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), var(--font-bangla-text), ui-monospace, monospace;
   --font-bengali: var(--font-bengali, "Anek Bangla"), "Anek Bangla", "Noto Sans Bengali", system-ui, sans-serif;
-  --font-noto-bengali: "Noto Sans Bengali", sans-serif;
 }
 
 /* ── Prevent horizontal overflow globally & lock scrollbar layout ── */
@@ -96,7 +94,8 @@ body {
   overflow-x: hidden;
   max-width: 100vw;
 
-  font-family: var(--font-sans);
+  /* English letters come from the first font, Bangla letters from the second */
+  font-family: var(--font-sans), var(--font-bangla-text), system-ui, sans-serif;
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
   font-feature-settings: "cv02", "cv03", "cv04", "cv11", "rlig" 1, "calt" 1;
@@ -107,8 +106,8 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-heading);
-  letter-spacing: -0.025em;
+  font-family: var(--font-heading), var(--font-bangla-text), system-ui, sans-serif;
+  /* No negative letter-spacing here: it squeezes Bangla letters together */
 }
 
 /* Original Title / Brand Font (Anek Bangla) with rock-solid fallback chain */
@@ -117,15 +116,6 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: normal !important;
 }
 
-/* Noto Sans Bengali with 50% bold and standard width */
-.noto-sans-bengali {
-  font-family: "Noto Sans Bengali", sans-serif;
-  font-optical-sizing: auto;
-  font-weight: 550; /* 50% bold — midway between 400 (normal) and 700 (bold) */
-  font-style: normal;
-  font-variation-settings:
-    "wdth" 100;
-}
 
 html:not(.dark) body {
   background:
