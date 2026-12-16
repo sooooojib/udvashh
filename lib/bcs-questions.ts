@@ -5,8 +5,10 @@ import { sql } from "@/lib/db";
 import { cacheTags } from "@/lib/db/cache-tags";
 import type { BcsClassQuestions } from "./bcs-trend";
 
-// The upload script cannot clear this cache, so a new upload shows within a day
+// The upload script cannot clear this cache. Change UPLOADED and publish after an upload
+// to show it at once; otherwise it shows within a day.
 const DAY = 60 * 60 * 24;
+const UPLOADED = "2026-12-16";
 
 // git ignores data/private, so only the computer that made the questions has the files
 const readPrivate = async (folder: string, name: string) => {
@@ -23,7 +25,7 @@ const classFromNeon = unstable_cache(
     const rows = await sql`SELECT data FROM bcs_class_questions WHERE slug = ${slug}`;
     return (rows[0]?.data as BcsClassQuestions) ?? null;
   },
-  ["bcs-class-questions"],
+  ["bcs-class-questions", UPLOADED],
   { revalidate: DAY, tags: [cacheTags.bcsQuestions] }
 );
 
@@ -32,7 +34,7 @@ const imageFromNeon = unstable_cache(
     const rows = await sql`SELECT png_base64 FROM bcs_question_images WHERE name = ${name}`;
     return (rows[0]?.png_base64 as string) ?? null;
   },
-  ["bcs-question-image"],
+  ["bcs-question-image", UPLOADED],
   { revalidate: DAY, tags: [cacheTags.bcsQuestions] }
 );
 
