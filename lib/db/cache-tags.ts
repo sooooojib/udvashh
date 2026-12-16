@@ -15,6 +15,7 @@ export const cacheTags = {
   pdfs: "video-pdfs",
   userProgress: (userId: string) => `user-progress-${userId}`,
   userAttempts: (userId: string) => `user-attempts-${userId}`,
+  userMistakes: (userId: string) => `user-mistakes-${userId}`,
   exam: (examId: string) => `exam-questions-${examId}`,
 };
 

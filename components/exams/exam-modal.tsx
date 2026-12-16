@@ -29,6 +29,8 @@ import { ExamImageDropzone, compressImageToWebP, DropzoneTarget } from "./exam-i
 import { InterLineSolution } from "./inter-line-solution";
 
 import { submitExamAttempt } from "@/app/actions/exams";
+import { isCorrectAnswer } from "@/lib/exam-answers";
+import Link from "next/link";
 
 interface ExamModalProps {
   exam: ExamItem | null;
@@ -290,6 +292,9 @@ export function ExamModal({
     return null;
   }
 
+  const wrongCount = questions.filter(
+    (q) => selectedAnswers[q.number] && !isCorrectAnswer(q, selectedAnswers[q.number])
+  ).length;
   const isWritten = exam.type === "Written" || exam.category === "written";
   const canUpload = isAdmin && (mode === "solutions" || isWritten);
 
@@ -452,20 +457,7 @@ export function ExamModal({
   };
 
   const handleSubmitExam = () => {
-    let correctCount = 0;
-    questions.forEach((q) => {
-      const userAns = selectedAnswers[q.number];
-      if (userAns) {
-        if (q.correctAnswer) {
-          if (userAns === q.correctAnswer) correctCount++;
-        } else if (q.options && q.solution) {
-          const chosenText = q.options[userAns as keyof typeof q.options];
-          if (chosenText && q.solution.includes(chosenText)) {
-            correctCount++;
-          }
-        }
-      }
-    });
+    const correctCount = questions.filter((q) => isCorrectAnswer(q, selectedAnswers[q.number])).length;
 
     const newScore = { correct: correctCount, total: questions.length };
     setScore(newScore);
@@ -477,9 +469,18 @@ export function ExamModal({
     });
 
     onAttemptSaved?.(correctCount, questions.length, stringAnswers);
-    submitExamAttempt(exam.id, correctCount, exam.questions.length, stringAnswers).catch((err) => {
-      console.warn("Failed to save attempt to Neon:", err);
-    });
+    const save = async () => {
+      const result = await submitExamAttempt(exam.id, correctCount, exam.questions.length, stringAnswers).catch(
+        () => ({ success: false })
+      );
+      if (!result.success) {
+        toast.error("Your result was not saved. Check your internet, then save it again.", {
+          duration: Infinity,
+          action: { label: "Save again", onClick: save },
+        });
+      }
+    };
+    void save();
   };
 
   const handleResetPractice = () => {
@@ -650,6 +651,14 @@ export function ExamModal({
               <span className="font-heading font-bold text-sm sm:text-base">
                 Exam Completed! You scored {score.correct} / {score.total} (
                 {Math.round((score.correct / score.total) * 100)}%)
+                {wrongCount > 0 && (
+                  <Link
+                    href="/exams/mistakes"
+                    className="mt-0.5 block font-sans text-xs sm:text-sm font-medium underline underline-offset-2 hover:no-underline"
+                  >
+                    {wrongCount === 1 ? "1 wrong answer is" : `${wrongCount} wrong answers are`} in your Mistake Notebook
+                  </Link>
+                )}
               </span>
             </div>
             <button

@@ -144,3 +144,34 @@ export const getCachedUserAttempts = cache(
       { revalidate: HOUR, tags: [cacheTags.userAttempts(userId)] }
     )()
 );
+
+export interface UserMistake {
+  examId: string;
+  number: number;
+  wrongAnswer: string;
+  timesWrong: number;
+  solved: boolean;
+}
+
+/** Every question one user has answered wrong. Least recently answered first, so a repeat comes after the others. */
+export const getCachedUserMistakes = cache(async (userId: string): Promise<UserMistake[]> =>
+  unstable_cache(
+    async () => {
+      const rows = await sql`
+        SELECT exam_id, question_number, wrong_answer, times_wrong, solved_at IS NOT NULL AS solved
+        FROM exam_mistakes
+        WHERE user_id = ${userId}
+        ORDER BY updated_at, exam_id, question_number
+      `;
+      return rows.map((row) => ({
+        examId: row.exam_id as string,
+        number: Number(row.question_number),
+        wrongAnswer: row.wrong_answer as string,
+        timesWrong: Number(row.times_wrong),
+        solved: row.solved === true,
+      }));
+    },
+    ["user-mistakes", userId],
+    { revalidate: HOUR, tags: [cacheTags.userMistakes(userId)] }
+  )()
+);
