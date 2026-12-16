@@ -16,6 +16,7 @@ export const cacheTags = {
   userProgress: (userId: string) => `user-progress-${userId}`,
   userAttempts: (userId: string) => `user-attempts-${userId}`,
   userMistakes: (userId: string) => `user-mistakes-${userId}`,
+  bcsQuestions: "bcs-questions",
   exam: (examId: string) => `exam-questions-${examId}`,
 };
 

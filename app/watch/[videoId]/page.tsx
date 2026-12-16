@@ -8,6 +8,7 @@ import {
 } from "@/lib/db/cached-catalog";
 import { getSession } from "@/lib/auth/session";
 import { VideoPlayer } from "@/components/watch/video-player";
+import { BcsQuestionsCard } from "@/components/watch/bcs-questions-card";
 import { VideoPdfSection } from "@/components/watch/video-pdf-section";
 import { getUserExamAttempts } from "@/app/actions/exams";
 import { getPlaylistName } from "@/lib/youtube/playlists";
@@ -15,6 +16,8 @@ import { INTENSIVE_PLAYLISTS, getIntensivePlaylistName } from "@/lib/youtube/int
 import { SUBJECT_HACKS_PLAYLISTS, getSubjectHacksPlaylistName } from "@/lib/youtube/subject-hacks-playlists";
 import { compareVideos } from "@/lib/utils/format";
 import { getConnectedDailyExam, type ExamItem } from "@/lib/exams";
+import { canSeeBcsQuestions } from "@/lib/bcs-access";
+import { getBcsClassQuestions } from "@/lib/bcs-questions";
 
 interface WatchPageProps {
   params: Promise<{ videoId: string }>;
@@ -65,11 +68,12 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
   const connectedExam: ExamItem | null = getConnectedDailyExam(video.title);
 
   // All cached: a repeat visit runs no Neon queries
-  const [playlistRows, pdfRows, userProgress, userAttempts] = await Promise.all([
+  const [playlistRows, pdfRows, userProgress, userAttempts, bcsQuestions] = await Promise.all([
     getCachedVideosByPlaylists(video.playlist_id ? [video.playlist_id] : []),
     getCachedVideoPdfs(video.id),
     getCachedUserProgress(session.id),
     connectedExam ? getUserExamAttempts() : null,
+    canSeeBcsQuestions(session.email) ? getBcsClassQuestions(video.title) : null,
   ]);
 
   const progress = userProgress.find((p) => p.video_id === video.id);
@@ -144,6 +148,8 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
         connectedExam={connectedExam}
         initialExamAttempt={connectedExamAttempt}
       />
+
+      {bcsQuestions && <BcsQuestionsCard data={bcsQuestions} />}
 
       <VideoPdfSection
         videoId={video.id}
