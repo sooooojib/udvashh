@@ -4,6 +4,8 @@ export interface BcsQuestion {
   bcs: number;
   number: number;
   topic: string;
+  /** From the 24th BCS exam that was cancelled and held again */
+  cancelled?: true;
   question: string;
   /** Served by /api/bcs-image, only to signed-in users */
   image?: { width: number; height: number; alt: string };
@@ -15,7 +17,10 @@ export interface BcsQuestion {
   unscored?: string;
   /** Set when trusted sources give different answers: every answer they give */
   disputed?: OptionKey[];
+  /** Our own short note. Empty when the book's solution says it all */
   note: string;
+  /** The solution as printed in the user's question bank book */
+  book?: { page: number; text: string };
 }
 
 export interface BcsClassQuestions {

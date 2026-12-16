@@ -528,6 +528,38 @@ function MathText({ text }: { text: string }) {
   return text.includes("\\(") ? <LatexRenderer content={text} /> : text;
 }
 
+/** The book's solution: one paragraph per line. Lines with the same number of " – " cells in a row are a table. */
+function BookText({ text }: { text: string }) {
+  const blocks: { cells: number; lines: string[] }[] = [];
+  for (const line of text.split("\n")) {
+    const cells = line.split(" – ").length;
+    const last = blocks[blocks.length - 1];
+    if (cells > 1 && last?.cells === cells) last.lines.push(line);
+    else blocks.push({ cells, lines: [line] });
+  }
+  return blocks.map(({ cells, lines }, i) =>
+    cells > 1 && lines.length > 1 ? (
+      <div key={i} className="overflow-x-auto">
+        <table className="border-collapse text-left">
+          <tbody>
+            {lines.map((line, row) => (
+              <tr key={row}>
+                {line.split(" – ").map((cell, col) => (
+                  <td key={col} className="border border-emerald-500/20 px-3 py-1.5 align-top">
+                    <MathText text={cell} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : (
+      <p key={i}><MathText text={lines[0]} /></p>
+    )
+  );
+}
+
 function QuestionCard({
   index,
   question,
@@ -559,7 +591,7 @@ function QuestionCard({
           <QuestionText text={question.question} />
         </p>
         <span className="shrink-0 pt-1 text-xs font-semibold text-muted-foreground sm:text-sm">
-          {ordinal(question.bcs)} BCS
+          {ordinal(question.bcs)} BCS{question.cancelled && " (cancelled)"}
         </span>
       </div>
 
@@ -630,7 +662,13 @@ function QuestionCard({
               Disputed: the sources do not agree. {accepted.join(" or ")} is counted as right here.
             </p>
           )}
-          <p className="max-w-[70ch]"><MathText text={question.note} /></p>
+          {question.note && <p className="max-w-[70ch]"><MathText text={question.note} /></p>}
+          {question.book && (
+            <div className={cn("max-w-[70ch] space-y-2", (question.note || question.disputed) && "mt-3 border-t border-emerald-500/20 pt-3")}>
+              <BookText text={question.book.text} />
+              <p className="text-xs text-muted-foreground">Book, page {question.book.page}</p>
+            </div>
+          )}
         </div>
       )}
     </article>
