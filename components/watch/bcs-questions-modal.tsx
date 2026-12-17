@@ -656,15 +656,15 @@ function QuestionCard({
       )}
 
       {view === "solution" && (
-        <div className="rounded-xl bg-emerald-500/[0.07] px-4 py-3 text-sm leading-relaxed sm:text-base dark:bg-emerald-950/30">
+        <div className="mx-auto w-full max-w-[57rem] rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm leading-relaxed sm:p-5 sm:text-base dark:bg-emerald-950/20">
           {question.disputed && (
             <p className="font-semibold text-amber-700 dark:text-amber-400">
               Disputed: the sources do not agree. {accepted.join(" or ")} is counted as right here.
             </p>
           )}
-          {question.note && <p className="max-w-[70ch]"><MathText text={question.note} /></p>}
+          {question.note && <p><MathText text={question.note} /></p>}
           {question.book && (
-            <div className={cn("max-w-[70ch] space-y-2", (question.note || question.disputed) && "mt-3 border-t border-emerald-500/20 pt-3")}>
+            <div className={cn("space-y-2", (question.note || question.disputed) && "mt-3 border-t border-emerald-500/20 pt-3")}>
               <BookText text={question.book.text} />
               <p className="text-xs text-muted-foreground">Book, page {question.book.page}</p>
             </div>
