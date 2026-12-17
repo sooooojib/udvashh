@@ -528,17 +528,43 @@ function MathText({ text }: { text: string }) {
   return text.includes("\\(") ? <LatexRenderer content={text} /> : text;
 }
 
+/** Always on white: the drawings are black lines. Small ones are shown larger than they are. */
+function BcsPicture({ name, alt, width, height }: { name: string; alt: string; width: number; height: number }) {
+  return (
+    <div className="w-fit max-w-full rounded-xl border border-border/60 bg-white p-3 sm:p-4 dark:border-[#1F2C34]">
+      {/* eslint-disable-next-line @next/next/no-img-element -- needs the login cookie, so it cannot go through the image optimizer */}
+      <img
+        src={`/api/bcs-image/${name}.png`}
+        alt={alt}
+        width={width}
+        height={height}
+        loading="lazy"
+        className="h-auto max-w-full"
+        style={{ width: Math.min(600, Math.round(width * 1.5)) }}
+      />
+    </div>
+  );
+}
+
+/** A picture in the book's solution is a line of its own: [pic book-428-1 640x420 | what it shows] */
+const BOOK_PICTURE = /^\[pic (book-\d+-\d) (\d+)x(\d+) \| (.*)\]$/;
+
 /** The book's solution: one paragraph per line. Lines with the same number of " – " cells in a row are a table. */
 function BookText({ text }: { text: string }) {
   const blocks: { cells: number; lines: string[] }[] = [];
   for (const line of text.split("\n")) {
-    const cells = line.split(" – ").length;
+    const cells = BOOK_PICTURE.test(line) ? 0 : line.split(" – ").length;
     const last = blocks[blocks.length - 1];
     if (cells > 1 && last?.cells === cells) last.lines.push(line);
     else blocks.push({ cells, lines: [line] });
   }
-  return blocks.map(({ cells, lines }, i) =>
-    cells > 1 && lines.length > 1 ? (
+  return blocks.map(({ cells, lines }, i) => {
+    const picture = cells === 0 && lines[0].match(BOOK_PICTURE);
+    if (picture) {
+      const [, name, width, height, alt] = picture;
+      return <BcsPicture key={i} name={name} alt={alt} width={Number(width)} height={Number(height)} />;
+    }
+    return cells > 1 && lines.length > 1 ? (
       <div key={i} className="overflow-x-auto">
         <table className="border-collapse text-left">
           <tbody>
@@ -556,8 +582,8 @@ function BookText({ text }: { text: string }) {
       </div>
     ) : (
       <p key={i}><MathText text={lines[0]} /></p>
-    )
-  );
+    );
+  });
 }
 
 function QuestionCard({
@@ -596,19 +622,7 @@ function QuestionCard({
       </div>
 
       {question.image && (
-        // Always on white: the drawings are black lines. Small ones are shown larger than they are.
-        <div className="w-fit max-w-full rounded-xl border border-border/60 bg-white p-3 sm:p-4 dark:border-[#1F2C34]">
-          {/* eslint-disable-next-line @next/next/no-img-element -- needs the login cookie, so it cannot go through the image optimizer */}
-          <img
-            src={`/api/bcs-image/${question.bcs}-${question.number}.png`}
-            alt={question.image.alt}
-            width={question.image.width}
-            height={question.image.height}
-            loading="lazy"
-            className="h-auto max-w-full"
-            style={{ width: Math.min(600, Math.round(question.image.width * 1.5)) }}
-          />
-        </div>
+        <BcsPicture name={`${question.bcs}-${question.number}`} {...question.image} />
       )}
 
       {question.unscored && view !== "solution" && (

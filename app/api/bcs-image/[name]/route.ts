@@ -8,8 +8,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ nam
   if (!session) return new Response("Sign in first", { status: 401 });
 
   const { name } = await params;
-  // Only "<bcs>-<question>.png", so the path cannot leave the folder
-  if (!canSeeBcsQuestions(session.email) || !/^\d{1,2}-\d{1,3}\.png$/.test(name)) {
+  // Only "<bcs>-<question>.png" or "book-<page>-<picture>.png", so the path cannot leave the folder
+  if (!canSeeBcsQuestions(session.email) || !/^(\d{1,2}-\d{1,3}|book-\d{1,3}-\d)\.png$/.test(name)) {
     return new Response("Not found", { status: 404 });
   }
 
