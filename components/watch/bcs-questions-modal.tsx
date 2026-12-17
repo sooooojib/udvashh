@@ -528,8 +528,8 @@ function MathText({ text }: { text: string }) {
   return text.includes("\\(") ? <LatexRenderer content={text} /> : text;
 }
 
-/** Always on white: the drawings are black lines. Small ones are shown larger than they are. */
-function BcsPicture({ name, alt, width, height }: { name: string; alt: string; width: number; height: number }) {
+/** Always on white: the drawings are black lines. `shown` is the width on screen. */
+function BcsPicture({ name, alt, width, height, shown }: { name: string; alt: string; width: number; height: number; shown: number }) {
   return (
     <div className="w-fit max-w-full rounded-xl border border-border/60 bg-white p-3 sm:p-4 dark:border-[#1F2C34]">
       {/* eslint-disable-next-line @next/next/no-img-element -- needs the login cookie, so it cannot go through the image optimizer */}
@@ -540,7 +540,7 @@ function BcsPicture({ name, alt, width, height }: { name: string; alt: string; w
         height={height}
         loading="lazy"
         className="h-auto max-w-full"
-        style={{ width: Math.min(600, Math.round(width * 1.5)) }}
+        style={{ width: Math.round(shown) }}
       />
     </div>
   );
@@ -562,7 +562,9 @@ function BookText({ text }: { text: string }) {
     const picture = cells === 0 && lines[0].match(BOOK_PICTURE);
     if (picture) {
       const [, name, width, height, alt] = picture;
-      return <BcsPicture key={i} name={name} alt={alt} width={Number(width)} height={Number(height)} />;
+      const [w, h] = [Number(width), Number(height)];
+      // About the size it has on paper: at most 420 wide and 300 high
+      return <BcsPicture key={i} name={name} alt={alt} width={w} height={h} shown={Math.min(420, w, (300 * w) / h)} />;
     }
     return cells > 1 && lines.length > 1 ? (
       <div key={i} className="overflow-x-auto">
@@ -622,7 +624,8 @@ function QuestionCard({
       </div>
 
       {question.image && (
-        <BcsPicture name={`${question.bcs}-${question.number}`} {...question.image} />
+        // Small ones are shown larger than they are
+        <BcsPicture name={`${question.bcs}-${question.number}`} {...question.image} shown={Math.min(600, question.image.width * 1.5)} />
       )}
 
       {question.unscored && view !== "solution" && (
