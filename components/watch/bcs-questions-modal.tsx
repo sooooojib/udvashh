@@ -563,8 +563,8 @@ function BookText({ text }: { text: string }) {
     if (picture) {
       const [, name, width, height, alt] = picture;
       const [w, h] = [Number(width), Number(height)];
-      // About the size it has on paper: at most 420 wide and 300 high
-      return <BcsPicture key={i} name={name} alt={alt} width={w} height={h} shown={Math.min(420, w, (300 * w) / h)} />;
+      // The files are sharper than they need to be, so shown smaller: at most 420 wide and 300 high
+      return <BcsPicture key={i} name={name} alt={alt} width={w} height={h} shown={Math.min(420, w * 0.6, (300 * w) / h)} />;
     }
     return cells > 1 && lines.length > 1 ? (
       <div key={i} className="overflow-x-auto">

@@ -8,7 +8,7 @@ import type { BcsClassQuestions } from "./bcs-trend";
 // The upload script cannot clear this cache. Change UPLOADED and publish after an upload
 // to show it at once; otherwise it shows within a day.
 const DAY = 60 * 60 * 24;
-const UPLOADED = "2026-12-18d";
+const UPLOADED = "2026-12-18e";
 
 // git ignores data/private, so only the computer that made the questions has the files
 const readPrivate = async (folder: string, name: string) => {
