@@ -17,14 +17,24 @@ export type WrittenQuestion = {
   parts: WrittenPart[];
   /** Fits no class topic; shown under the subject's last class */
   extra?: boolean;
+  /** Set when the subject is sorted by hand */
+  topic?: string;
+  /** The BCS exam it came in, as a number */
+  exam?: number | null;
 };
 
-export type WrittenClassQuestions = { classTitle: string; questions: WrittenQuestion[] };
+export type WrittenClassQuestions = {
+  classTitle: string;
+  questions: WrittenQuestion[];
+  /** Hand-sorted subjects only: the written exams that are counted, oldest first */
+  exams?: number[];
+  topics?: { id: string; name: string; hint: string }[];
+};
 
 // The upload script cannot clear this cache. Change UPLOADED and publish after an upload
 // to show it at once; otherwise it shows within a day.
 const DAY = 60 * 60 * 24;
-const UPLOADED = "2026-12-18b";
+const UPLOADED = "2026-12-18c";
 
 const fromNeon = unstable_cache(
   async (slug: string): Promise<WrittenClassQuestions | null> => {

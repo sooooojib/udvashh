@@ -4,6 +4,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { FileText, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { describePattern, rateImportance, type Importance } from "@/lib/bcs-trend";
 import type { WrittenClassQuestions, WrittenQuestion } from "@/lib/written-questions";
 import { WrittenMarkdown } from "./written-markdown";
 
@@ -12,11 +13,14 @@ const tagChip =
 const plainChip =
   "inline-flex items-center whitespace-nowrap rounded-md border border-border/40 bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground dark:border-[#1F2C34] dark:bg-black/40 dark:text-[#9AA7AE]";
 
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"} BCS`;
+
 function Question({ q }: { q: WrittenQuestion }) {
   return (
     <article className="rounded-2xl border border-border/60 bg-card p-4 sm:p-5 dark:border-[#1F2C34] dark:bg-[#111820]">
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         {q.number && <span className={plainChip}>প্রশ্ন {q.number}</span>}
+        {!q.bcs.length && q.exam && <span className={tagChip}>{ordinal(q.exam)}</span>}
         {q.bcs.map((b) => (
           <span key={b} className={tagChip}>
             {b}
@@ -42,6 +46,90 @@ function Question({ q }: { q: WrittenQuestion }) {
         ))}
       </div>
     </article>
+  );
+}
+
+const IMPORTANCE: Record<Importance, string> = {
+  High: "border-[#BE123C]/30 bg-[#FFF1F2] text-[#BE123C] dark:border-[#FB7185]/30 dark:bg-[#881337]/20 dark:text-[#FDA4AF]",
+  Medium: "border-amber-500/30 bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400",
+  Low: "border-sky-500/30 bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400",
+  None: "border-border/40 bg-muted/60 text-muted-foreground dark:border-[#1F2C34] dark:bg-black/40",
+};
+
+/** Hand-sorted subjects: topics with how often they came, then the questions of each topic. */
+function TopicView({ data }: { data: Required<Pick<WrittenClassQuestions, "exams" | "topics">> & WrittenClassQuestions }) {
+  const { exams } = data;
+  const trends = data.topics
+    .map((t) => {
+      const own = data.questions
+        .filter((q) => q.topic === t.id)
+        .sort((a, b) => (b.exam ?? 0) - (a.exam ?? 0) || a.id - b.id);
+      const perExam = exams.map((e) => own.filter((q) => q.exam === e).length);
+      const cameIn = perExam.filter(Boolean).length;
+      const extra = t.id.startsWith("extra-");
+      return {
+        ...t,
+        own,
+        cameIn,
+        extra,
+        importance: rateImportance(cameIn, exams.length),
+        pattern: extra ? "" : describePattern(perExam),
+      };
+    })
+    .filter((t) => t.own.length)
+    .sort((a, b) => Number(a.extra) - Number(b.extra) || b.cameIn - a.cameIn || b.own.length - a.own.length);
+  const jump = (id: string) => document.getElementById(`wt-${id}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+
+  return (
+    <>
+      <section className="rounded-2xl border border-border/60 p-4 sm:p-5 dark:border-[#1F2C34]">
+        <h3 className="mb-1 font-heading text-base font-bold">Topics</h3>
+        <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
+          Counted: the {exams.length} written exams in the book ({exams.join(", ")}th BCS). High: came in at least half of
+          them. Medium: at least a quarter. Low: less often.
+        </p>
+        <ul className="divide-y divide-border/60 dark:divide-[#1F2C34]">
+          {trends.map((t) => (
+            <li key={t.id}>
+              <button
+                type="button"
+                onClick={() => jump(t.id)}
+                className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 py-2.5 text-left hover:text-[#881337] dark:hover:text-[#FDA4AF]"
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">{t.name}</span>
+                  <span className="block text-xs text-muted-foreground">{t.hint}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <span className={plainChip}>
+                    {t.cameIn} of {exams.length} exams · {t.own.length} Qs
+                  </span>
+                  <span className={cn("rounded-md border px-2 py-0.5 text-[11px] font-bold", IMPORTANCE[t.importance])}>
+                    {t.importance}
+                  </span>
+                </span>
+              </button>
+              {t.pattern && t.pattern !== "No clear change" && t.pattern !== "Too few to show a trend" && (
+                <p className="pb-2 text-xs text-muted-foreground">{t.pattern}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+      {trends.map((t) => (
+        <section key={t.id} id={`wt-${t.id}`} className="scroll-mt-4 space-y-4 pt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-heading text-base font-bold">{t.name}</h3>
+            <span className={cn("rounded-md border px-2 py-0.5 text-[11px] font-bold", IMPORTANCE[t.importance])}>
+              {t.importance}
+            </span>
+          </div>
+          {t.own.map((q) => (
+            <Question key={q.id} q={q} />
+          ))}
+        </section>
+      ))}
+    </>
   );
 }
 
@@ -115,10 +203,12 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
               From the written question bank book. The text was read from the page pictures by machine and checked; if
               something looks wrong, check the printed page shown on the question.
             </p>
-            {inClass.map((q) => (
-              <Question key={q.id} q={q} />
-            ))}
-            {extra.length > 0 && (
+            {data.exams && data.topics ? (
+              <TopicView data={{ ...data, exams: data.exams, topics: data.topics }} />
+            ) : (
+              inClass.map((q) => <Question key={q.id} q={q} />)
+            )}
+            {!data.topics && extra.length > 0 && (
               <>
                 <h3 className="pt-4 font-heading text-base font-bold">Not in any class ({extra.length})</h3>
                 <p className="text-xs text-muted-foreground">
