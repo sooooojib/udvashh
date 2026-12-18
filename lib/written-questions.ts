@@ -28,7 +28,11 @@ export type WrittenQuestion = {
   sharedFrom?: number;
   /** That question's text, shown with the answer so it is clear what the answer was written for */
   sharedQuestion?: string;
+  /** Mental ability: an MCQ. The stem, the four choices and the book's answer, for choosing and checking */
+  mcq?: { stem: string; options: Record<WrittenOption, string>; answer: WrittenOption };
 };
+
+export type WrittenOption = "ক" | "খ" | "গ" | "ঘ";
 
 export type WrittenClassQuestions = {
   classTitle: string;
@@ -42,7 +46,7 @@ export type WrittenClassQuestions = {
 // The upload script cannot clear this cache. Change UPLOADED and publish after an upload
 // to show it at once; otherwise it shows within a day.
 const DAY = 60 * 60 * 24;
-const UPLOADED = "2026-12-19f";
+const UPLOADED = "2026-12-19g";
 
 const fromNeon = unstable_cache(
   async (slug: string): Promise<WrittenClassQuestions | null> => {

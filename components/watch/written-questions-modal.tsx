@@ -2,10 +2,10 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { BarChart3, FileQuestion, FileText, Lightbulb, Maximize2, Minimize2, X } from "lucide-react";
+import { BarChart3, CheckCircle2, FileQuestion, FileText, Lightbulb, Maximize2, Minimize2, RotateCcw, X, XCircle } from "lucide-react";
 import { getTopicTrends } from "@/lib/bcs-trend";
 import { cn } from "@/lib/utils";
-import type { WrittenClassQuestions, WrittenQuestion } from "@/lib/written-questions";
+import type { WrittenClassQuestions, WrittenOption, WrittenQuestion } from "@/lib/written-questions";
 import { DOT_STYLE, LINE_STYLE, STRETCH_KEY, TopicsTable, readStretched } from "./bcs-questions-modal";
 import { WrittenMarkdown } from "./written-markdown";
 
@@ -45,7 +45,83 @@ function groupBySolution(list: WrittenQuestion[]) {
   return groups;
 }
 
-function QuestionCard({ index, qs, solution }: { index: number; qs: WrittenQuestion[]; solution: boolean }) {
+/** Mental ability MCQ: choose, then Check answers shows right and wrong; Solutions shows the book's answer */
+function Choices({
+  q,
+  picked,
+  view,
+  onPick,
+}: {
+  q: WrittenQuestion & { mcq: NonNullable<WrittenQuestion["mcq"]> };
+  picked?: WrittenOption;
+  view: "open" | "checked" | "solution";
+  onPick: (key: WrittenOption) => void;
+}) {
+  const open = view === "open";
+  return (
+    <div className="grid grid-cols-1 gap-2.5 pt-3 sm:grid-cols-2 sm:gap-3.5">
+      {(Object.keys(q.mcq.options) as WrittenOption[]).map((key) => {
+        const chosen = view !== "solution" && picked === key;
+        const isRight = view !== "open" && q.mcq.answer === key;
+        const isWrong = view === "checked" && chosen && !isRight;
+        return (
+          <button
+            key={key}
+            type="button"
+            disabled={!open}
+            aria-pressed={open ? chosen : undefined}
+            onClick={() => onPick(key)}
+            className={cn(
+              "flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left text-sm transition-all duration-150 sm:gap-3 sm:p-4 sm:text-base",
+              open && "cursor-pointer",
+              open && !chosen && "hover:border-[#881337]/50 hover:bg-[#FFF1F2]/60 dark:hover:border-[#881337]/40 dark:hover:bg-[#881337]/15",
+              chosen && open && "border-[#881337] bg-[#FFF1F2] font-medium text-[#27272A] ring-1 ring-[#881337]/30 dark:border-[#BE123C] dark:bg-[#881337]/25 dark:text-[#FFE4E6]",
+              isRight && "border-emerald-500/50 bg-emerald-500/10 font-semibold text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300",
+              isWrong && "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300",
+              !(chosen && open) && !isRight && !isWrong && "border-border/60 bg-muted/20 text-[#27272A] dark:border-[#1F2C34] dark:bg-[#0A0F12]/40 dark:text-[#E8EDF0]"
+            )}
+          >
+            <span
+              className={cn(
+                "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold sm:h-7 sm:w-7 sm:text-sm",
+                isRight
+                  ? "border-emerald-500 bg-emerald-500 text-white"
+                  : isWrong
+                  ? "border-[#BE123C] bg-[#BE123C] text-white"
+                  : chosen
+                  ? "border-[#881337] bg-[#881337] text-white"
+                  : "border-border/80 bg-background text-muted-foreground dark:border-[#1F2C34] dark:bg-black"
+              )}
+            >
+              {key}
+            </span>
+            <span className="min-w-0 flex-1 leading-snug">
+              {q.mcq.options[key] ? <WrittenMarkdown text={q.mcq.options[key]} labels={false} /> : <span className="text-muted-foreground">see the picture</span>}
+            </span>
+            {isRight && <CheckCircle2 className="ml-auto h-5 w-5 shrink-0 text-emerald-500" aria-label="Right answer" />}
+            {isWrong && <XCircle className="ml-auto h-5 w-5 shrink-0 text-[#BE123C]" aria-label="Your answer, wrong" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function QuestionCard({
+  index,
+  qs,
+  solution,
+  picks,
+  checked,
+  onPick,
+}: {
+  index: number;
+  qs: WrittenQuestion[];
+  solution: boolean;
+  picks: Record<number, WrittenOption>;
+  checked: Record<number, boolean>;
+  onPick: (id: number, key: WrittenOption) => void;
+}) {
   const q = qs[0];
   return (
     <article
@@ -69,8 +145,16 @@ function QuestionCard({ index, qs, solution }: { index: number; qs: WrittenQuest
             <span className={chip}>বইয়ের পৃষ্ঠা {one.page}</span>
           </div>
           <div className="text-base font-medium leading-[1.7] text-foreground sm:text-[18px]">
-            <WrittenMarkdown text={solution && one.intro !== undefined ? one.intro : one.question} />
+            <WrittenMarkdown text={one.mcq ? one.mcq.stem : solution && one.intro !== undefined ? one.intro : one.question} />
           </div>
+          {one.mcq && (
+            <Choices
+              q={{ ...one, mcq: one.mcq }}
+              picked={picks[one.id]}
+              view={solution ? "solution" : checked[one.id] ? "checked" : "open"}
+              onPick={(key) => onPick(one.id, key)}
+            />
+          )}
         </div>
       ))}
       {solution && (
@@ -119,6 +203,9 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
   const [tab, setTab] = React.useState<Tab>(hasTopics ? "topics" : "questions");
   const [topic, setTopic] = React.useState<string | null>(null);
   const [stretched, setStretched] = React.useState(readStretched);
+  // Mental ability MCQs: the chosen option per question, and which ones were checked
+  const [picks, setPicks] = React.useState<Record<number, WrittenOption>>({});
+  const [checked, setChecked] = React.useState<Record<number, boolean>>({});
   const body = React.useRef<HTMLDivElement>(null);
   const progress = React.useRef<HTMLDivElement>(null);
 
@@ -205,6 +292,22 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
   const sides = cn("px-4 sm:px-6 md:px-8", stretched && "md:px-10 lg:px-12");
   const tabs = hasTopics ? TABS : TABS.filter((t) => t.id !== "topics");
   const groups = groupBySolution(list);
+  const mcqs = list.filter((q) => q.mcq);
+  const toCheck = mcqs.filter((q) => picks[q.id] && !checked[q.id]);
+  const done = mcqs.filter((q) => checked[q.id]);
+  const right = done.filter((q) => picks[q.id] === q.mcq?.answer).length;
+  const pick = (id: number, key: WrittenOption) =>
+    setPicks((prev) => {
+      const { [id]: chosen, ...rest } = prev;
+      return chosen === key ? rest : { ...rest, [id]: key }; // a second click clears it
+    });
+  const checkAnswers = () => setChecked((prev) => ({ ...prev, ...Object.fromEntries(toCheck.map((q) => [q.id, true])) }));
+  const tryAgain = () => {
+    const ids = new Set(mcqs.map((q) => q.id));
+    setPicks((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !ids.has(Number(id)))));
+    setChecked((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !ids.has(Number(id)))));
+    toTop();
+  };
   const extraStart = hasTopics ? -1 : groups.findIndex((g) => g[0].extra);
 
   return createPortal(
@@ -341,6 +444,24 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
             <TopicsTable exams={data.exams} trends={trends} questions={forTrends} onChoose={chooseTopic} kind="written" />
           ) : (
             <div className="space-y-4 sm:space-y-5">
+              {tab === "questions" && done.length > 0 && (
+                <div
+                  role="status"
+                  className="mx-auto flex max-w-[57rem] flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-[#FFF1F2] px-4 py-2 text-sm text-[#881337] dark:bg-[#881337]/20 dark:text-[#FFE4E6]"
+                >
+                  <span className="font-bold">
+                    {right} of {done.length} right
+                  </span>
+                  <span className="flex gap-4 font-semibold">
+                    <button type="button" onClick={() => openTab("solutions")} className="min-h-[40px] cursor-pointer underline underline-offset-4 hover:no-underline">
+                      See solutions
+                    </button>
+                    <button type="button" onClick={tryAgain} className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 underline underline-offset-4 hover:no-underline">
+                      <RotateCcw className="h-4 w-4" /> Try again
+                    </button>
+                  </span>
+                </div>
+              )}
               {groups.map((qs, i) => (
                 <React.Fragment key={qs[0].id}>
                   {i === extraStart && (
@@ -348,12 +469,28 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
                       Not in any class: written questions of this subject that no class topic covers
                     </h3>
                   )}
-                  <QuestionCard index={i + 1} qs={qs} solution={tab === "solutions"} />
+                  <QuestionCard index={i + 1} qs={qs} solution={tab === "solutions"} picks={picks} checked={checked} onPick={pick} />
                 </React.Fragment>
               ))}
             </div>
           )}
         </div>
+
+        {tab === "questions" && mcqs.length > 0 && (
+          <footer className={cn("flex shrink-0 items-center justify-between gap-3 border-t border-border/80 py-3 dark:border-[#1F2C34] dark:bg-[#111820]", sides)}>
+            <span className="text-sm tabular-nums text-muted-foreground">
+              Answered <strong className="font-bold text-foreground">{mcqs.filter((q) => picks[q.id]).length}</strong> of {mcqs.length}
+            </span>
+            <button
+              type="button"
+              onClick={checkAnswers}
+              disabled={toCheck.length === 0}
+              className="min-h-[44px] cursor-pointer rounded-xl bg-[#881337] px-5 text-sm font-bold text-white transition-colors hover:bg-[#BE123C] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-[#881337]"
+            >
+              Check answers
+            </button>
+          </footer>
+        )}
       </div>
     </div>,
     document.body

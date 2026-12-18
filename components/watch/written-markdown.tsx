@@ -240,7 +240,8 @@ function moveFigures(text: string, layouts: Record<string, FigureLayout>) {
   return lines.join("\n");
 }
 
-export function WrittenMarkdown({ text, marks = true }: { text: string; marks?: boolean }) {
+/** labels: bold a short "word:" at the start of a line (off for MCQ choices such as "Chase: Mental") */
+export function WrittenMarkdown({ text, marks = true, labels = true }: { text: string; marks?: boolean; labels?: boolean }) {
   const { layouts } = React.useContext(FigureCropsContext);
   const lines = moveFigures(joinBlocks(clean(text)), layouts).split("\n");
   const out: React.ReactNode[] = [];
@@ -273,14 +274,14 @@ export function WrittenMarkdown({ text, marks = true }: { text: string; marks?: 
         <p key={i} className="flex gap-2 pl-1">
           <span aria-hidden className="select-none text-[#BE123C] dark:text-[#FDA4AF]">•</span>
           <span>
-            <Inline text={boldLabel(t.slice(2))} />
+            <Inline text={labels ? boldLabel(t.slice(2)) : t.slice(2)} />
           </span>
         </p>
       );
     } else {
       out.push(
         <p key={i}>
-          <Inline text={boldLabel(line)} />
+          <Inline text={labels ? boldLabel(line) : line} />
         </p>
       );
     }
