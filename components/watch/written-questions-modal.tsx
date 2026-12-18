@@ -18,9 +18,9 @@ const TABS: { id: Tab; label: string; icon: typeof FileQuestion }[] = [
 ];
 
 const chip =
-  "inline-flex items-center whitespace-nowrap rounded-md border border-border/40 bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground dark:border-[#1F2C34] dark:bg-black/40 dark:text-[#9AA7AE]";
+  "inline-flex items-center whitespace-nowrap rounded-md border border-border/40 bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground sm:text-[13px] dark:border-[#1F2C34] dark:bg-black/40 dark:text-[#9AA7AE]";
 const examChip =
-  "inline-flex items-center whitespace-nowrap rounded-md border border-[#881337]/15 bg-[#FFF1F2] px-2 py-0.5 text-[11px] font-semibold text-[#881337] dark:border-[#881337]/30 dark:bg-[#881337]/20 dark:text-[#FDA4AF]";
+  "inline-flex items-center whitespace-nowrap rounded-md border border-[#881337]/15 bg-[#FFF1F2] px-2 py-0.5 text-xs font-semibold text-[#881337] sm:text-[13px] dark:border-[#881337]/30 dark:bg-[#881337]/20 dark:text-[#FDA4AF]";
 
 const ordinal = (n: number) => {
   const tens = n % 100;
@@ -34,7 +34,7 @@ function QuestionCard({ index, q, solution }: { index: number; q: WrittenQuestio
       className="mx-auto w-full max-w-[57rem] rounded-2xl border border-border/60 bg-card p-4 sm:p-6 dark:border-[#1F2C34] dark:bg-[#111820]"
     >
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 font-mono text-xs font-bold text-muted-foreground">{index}.</span>
+        <span className="mr-1 font-mono text-sm font-bold text-muted-foreground">{index}.</span>
         {!q.bcs.length && q.exam && <span className={examChip}>{ordinal(q.exam)} BCS</span>}
         {q.bcs.map((b) => (
           <span key={b} className={examChip}>
@@ -43,13 +43,13 @@ function QuestionCard({ index, q, solution }: { index: number; q: WrittenQuestio
         ))}
         <span className={chip}>বইয়ের পৃষ্ঠা {q.page}</span>
       </div>
-      <div className="text-[15px] font-medium leading-relaxed text-foreground sm:text-base">
+      <div className="text-base font-medium leading-[1.7] text-foreground sm:text-[18px]">
         <WrittenMarkdown text={solution && q.intro !== undefined ? q.intro : q.question} />
       </div>
       {solution && (
-        <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm leading-relaxed sm:p-5 sm:text-base dark:bg-emerald-950/20">
+        <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-base leading-[1.7] sm:p-5 sm:text-[18px] dark:bg-emerald-950/20">
           {q.sharedFrom !== undefined && q.solution && (
-            <p className="mb-3 text-xs font-medium text-muted-foreground">
+            <p className="mb-3 text-sm font-medium text-muted-foreground">
               The book prints one answer for this group of similar questions.
             </p>
           )}

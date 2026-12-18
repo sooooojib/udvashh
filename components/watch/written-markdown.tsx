@@ -39,7 +39,7 @@ function Decorated({ text }: { text: string }) {
     const [whole, tag, marks] = m;
     if (tag) {
       out.push(
-        <span key={at} className="mx-0.5 inline-block whitespace-nowrap rounded-md bg-[#FFF1F2] px-1.5 py-px align-middle text-[11px] font-semibold text-[#881337] dark:bg-[#881337]/20 dark:text-[#FDA4AF]">
+        <span key={at} className="mx-0.5 inline-block whitespace-nowrap rounded-md bg-[#FFF1F2] px-1.5 py-px align-middle text-[0.72em] font-semibold text-[#881337] dark:bg-[#881337]/20 dark:text-[#FDA4AF]">
           {tag.slice(1, -1).trim()}
         </span>
       );
@@ -47,7 +47,7 @@ function Decorated({ text }: { text: string }) {
       out.push(marks);
     } else if (marks) {
       out.push(
-        <span key={at} className="ml-1 inline-block whitespace-nowrap rounded-md border border-border/60 px-1.5 py-px align-middle text-[11px] font-semibold tabular-nums text-muted-foreground dark:border-[#1F2C34]">
+        <span key={at} className="ml-1 inline-block whitespace-nowrap rounded-md border border-border/60 px-1.5 py-px align-middle text-[0.72em] font-semibold tabular-nums text-muted-foreground dark:border-[#1F2C34]">
           Marks {marks.trim()}
         </span>
       );
@@ -146,7 +146,7 @@ function Table({ rows }: { rows: string[] }) {
   const [head, ...rest] = hasHead ? body : [null, ...body];
   return (
     <div className="my-2 overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
+      <table className="w-full border-collapse text-[0.9em]">
         {head && (
           <thead>
             <tr>
@@ -233,7 +233,7 @@ export function WrittenMarkdown({ text, marks = true }: { text: string; marks?: 
   }
   return (
     <ShowMarks.Provider value={marks}>
-      <div className="space-y-1 leading-relaxed">{out}</div>
+      <div className="space-y-1.5 leading-[1.7]">{out}</div>
     </ShowMarks.Provider>
   );
 }
