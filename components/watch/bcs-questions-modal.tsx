@@ -15,9 +15,9 @@ import { LatexRenderer } from "@/components/exams/latex-renderer";
 import { cn } from "@/lib/utils";
 
 // The same setting as the exam window, so both open the way the user left them
-const STRETCH_KEY = "udvash_exam_stretched";
+export const STRETCH_KEY = "udvash_exam_stretched";
 
-const readStretched = () => {
+export const readStretched = () => {
   try {
     return localStorage.getItem(STRETCH_KEY) === "true";
   } catch {
@@ -33,14 +33,14 @@ const TABS: { id: Tab; label: string; icon: typeof FileQuestion }[] = [
   { id: "solutions", label: "Solutions", icon: Lightbulb },
 ];
 
-const IMPORTANCE_STYLE: Record<Importance, string> = {
+export const IMPORTANCE_STYLE: Record<Importance, string> = {
   High: "text-[#BE123C] dark:text-[#FDA4AF]",
   Medium: "text-amber-700 dark:text-amber-400",
   Low: "text-sky-700 dark:text-sky-400",
   None: "text-muted-foreground",
 };
 
-const DOT_STYLE: Record<Importance, string> = {
+export const DOT_STYLE: Record<Importance, string> = {
   High: "bg-[#BE123C] dark:bg-[#FB7185]",
   Medium: "bg-amber-500 dark:bg-amber-400",
   Low: "bg-sky-500 dark:bg-sky-400",
@@ -66,7 +66,7 @@ const COUNT_STYLE: Record<Importance, { one: string; more: string }> = {
 };
 
 /** The line under the chosen topic has the colour of its importance, like its dot. */
-const LINE_STYLE: Record<Importance | "All", string> = {
+export const LINE_STYLE: Record<Importance | "All", string> = {
   All: "border-foreground",
   High: "border-[#BE123C] dark:border-[#FB7185]",
   Medium: "border-amber-500 dark:border-amber-400",
@@ -402,16 +402,19 @@ export function BcsQuestionsModal({ data, answers, setAnswers, checked, setCheck
   );
 }
 
-function TopicsTable({
+export function TopicsTable({
   exams,
   trends,
   questions,
   onChoose,
+  kind = "general",
 }: {
   exams: number[];
   trends: TopicTrend[];
-  questions: BcsQuestion[];
+  questions: Pick<BcsQuestion, "bcs" | "topic">[];
   onChoose: (id: string) => void;
+  /** Written exams count differently: only the ones in the book */
+  kind?: "general" | "written";
 }) {
   // "extra-" topics are not taught in the class, so they do not count here
   const examsWithQuestion = exams.filter((bcs) =>
@@ -431,7 +434,7 @@ function TopicsTable({
     <div className="space-y-6">
       <p className="max-w-[60ch] text-base leading-relaxed sm:text-lg">
         <strong className="font-bold">
-          {examsWithQuestion} of the last {exams.length} general BCS exams
+          {examsWithQuestion} of the {kind === "written" ? `${exams.length} written exams in the book` : `last ${exams.length} general BCS exams`}
         </strong>{" "}
         had a question from this class. The numbers show how many came in each exam. Choose a topic to see its questions.
       </p>

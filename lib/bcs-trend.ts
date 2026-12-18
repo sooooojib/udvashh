@@ -72,7 +72,10 @@ export function describePattern(perExam: number[]): string {
   return "No clear change";
 }
 
-export function getTopicTrends({ exams, topics, questions }: BcsClassQuestions): TopicTrend[] {
+/** Only the exam and topic of each question are used, so written questions work too */
+export type TrendInput = Pick<BcsClassQuestions, "exams" | "topics"> & { questions: Pick<BcsQuestion, "bcs" | "topic">[] };
+
+export function getTopicTrends({ exams, topics, questions }: TrendInput): TopicTrend[] {
   return topics
     .map((topic) => {
       const own = questions.filter((q) => q.topic === topic.id);

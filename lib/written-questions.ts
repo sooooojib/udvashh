@@ -4,8 +4,6 @@ import { unstable_cache } from "next/cache";
 import { sql } from "@/lib/db";
 import { cacheTags } from "@/lib/db/cache-tags";
 
-export type WrittenPart = { heading: string; markdown: string };
-
 export type WrittenQuestion = {
   id: number;
   /** As printed, e.g. "৪৫তম বিসিএস" or "43rd BCS" */
@@ -14,7 +12,10 @@ export type WrittenQuestion = {
   /** Printed page of the book */
   page: number;
   section: string;
-  parts: WrittenPart[];
+  /** Markdown with \( \) maths, as printed */
+  question: string;
+  /** Empty when the book gives no solution */
+  solution: string;
   /** Fits no class topic; shown under the subject's last class */
   extra?: boolean;
   /** Set when the subject is sorted by hand */
@@ -34,7 +35,7 @@ export type WrittenClassQuestions = {
 // The upload script cannot clear this cache. Change UPLOADED and publish after an upload
 // to show it at once; otherwise it shows within a day.
 const DAY = 60 * 60 * 24;
-const UPLOADED = "2026-12-18c";
+const UPLOADED = "2026-12-18d";
 
 const fromNeon = unstable_cache(
   async (slug: string): Promise<WrittenClassQuestions | null> => {

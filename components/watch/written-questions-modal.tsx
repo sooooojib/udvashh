@@ -2,142 +2,102 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { FileText, X } from "lucide-react";
+import { BarChart3, FileQuestion, FileText, Lightbulb, Maximize2, Minimize2, X } from "lucide-react";
+import { getTopicTrends } from "@/lib/bcs-trend";
 import { cn } from "@/lib/utils";
-import { describePattern, rateImportance, type Importance } from "@/lib/bcs-trend";
 import type { WrittenClassQuestions, WrittenQuestion } from "@/lib/written-questions";
+import { DOT_STYLE, LINE_STYLE, STRETCH_KEY, TopicsTable, readStretched } from "./bcs-questions-modal";
 import { WrittenMarkdown } from "./written-markdown";
 
-const tagChip =
-  "inline-flex items-center whitespace-nowrap rounded-md border border-[#881337]/15 bg-[#FFF1F2] px-2 py-0.5 text-[11px] font-semibold text-[#881337] dark:border-[#881337]/30 dark:bg-[#881337]/20 dark:text-[#FDA4AF]";
-const plainChip =
+type Tab = "topics" | "questions" | "solutions";
+
+const TABS: { id: Tab; label: string; icon: typeof FileQuestion }[] = [
+  { id: "topics", label: "Topics", icon: BarChart3 },
+  { id: "questions", label: "Questions", icon: FileQuestion },
+  { id: "solutions", label: "Solutions", icon: Lightbulb },
+];
+
+const chip =
   "inline-flex items-center whitespace-nowrap rounded-md border border-border/40 bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground dark:border-[#1F2C34] dark:bg-black/40 dark:text-[#9AA7AE]";
+const examChip =
+  "inline-flex items-center whitespace-nowrap rounded-md border border-[#881337]/15 bg-[#FFF1F2] px-2 py-0.5 text-[11px] font-semibold text-[#881337] dark:border-[#881337]/30 dark:bg-[#881337]/20 dark:text-[#FDA4AF]";
 
-const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"} BCS`;
+const ordinal = (n: number) => {
+  const tens = n % 100;
+  return `${n}${tens >= 11 && tens <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
+};
 
-function Question({ q }: { q: WrittenQuestion }) {
+function QuestionCard({ index, q, solution }: { index: number; q: WrittenQuestion; solution: boolean }) {
   return (
-    <article className="rounded-2xl border border-border/60 bg-card p-4 sm:p-5 dark:border-[#1F2C34] dark:bg-[#111820]">
+    <article
+      data-question={q.id}
+      className="mx-auto w-full max-w-[57rem] rounded-2xl border border-border/60 bg-card p-4 sm:p-6 dark:border-[#1F2C34] dark:bg-[#111820]"
+    >
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        {q.number && <span className={plainChip}>প্রশ্ন {q.number}</span>}
-        {!q.bcs.length && q.exam && <span className={tagChip}>{ordinal(q.exam)}</span>}
+        <span className="mr-1 font-mono text-xs font-bold text-muted-foreground">{index}.</span>
+        {!q.bcs.length && q.exam && <span className={examChip}>{ordinal(q.exam)} BCS</span>}
         {q.bcs.map((b) => (
-          <span key={b} className={tagChip}>
+          <span key={b} className={examChip}>
             {b}
           </span>
         ))}
-        <span className={plainChip}>বইয়ের পৃষ্ঠা {q.page}</span>
-        {q.section && (
-          <span title={q.section} className={cn(plainChip, "max-w-[18rem] truncate")}>
-            {q.section}
-          </span>
-        )}
+        <span className={chip}>বইয়ের পৃষ্ঠা {q.page}</span>
       </div>
-      <div className="space-y-2 text-sm sm:text-base">
-        {q.parts.map((p, i) => (
-          <div key={i} className="space-y-1">
-            {p.heading && (
-              <div className="font-semibold text-foreground">
-                <WrittenMarkdown text={p.heading} />
-              </div>
-            )}
-            {p.markdown && <WrittenMarkdown text={p.markdown} />}
-          </div>
-        ))}
+      <div className="text-sm sm:text-base">
+        <WrittenMarkdown text={q.question} />
       </div>
+      {solution && (
+        <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm leading-relaxed sm:p-5 sm:text-base dark:bg-emerald-950/20">
+          {q.solution ? (
+            <WrittenMarkdown text={q.solution} />
+          ) : (
+            <p className="text-muted-foreground">The book gives no solution for this question.</p>
+          )}
+        </div>
+      )}
     </article>
   );
 }
 
-const IMPORTANCE: Record<Importance, string> = {
-  High: "border-[#BE123C]/30 bg-[#FFF1F2] text-[#BE123C] dark:border-[#FB7185]/30 dark:bg-[#881337]/20 dark:text-[#FDA4AF]",
-  Medium: "border-amber-500/30 bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400",
-  Low: "border-sky-500/30 bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400",
-  None: "border-border/40 bg-muted/60 text-muted-foreground dark:border-[#1F2C34] dark:bg-black/40",
-};
-
-/** Hand-sorted subjects: topics with how often they came, then the questions of each topic. */
-function TopicView({ data }: { data: Required<Pick<WrittenClassQuestions, "exams" | "topics">> & WrittenClassQuestions }) {
-  const { exams } = data;
-  const trends = data.topics
-    .map((t) => {
-      const own = data.questions
-        .filter((q) => q.topic === t.id)
-        .sort((a, b) => (b.exam ?? 0) - (a.exam ?? 0) || a.id - b.id);
-      const perExam = exams.map((e) => own.filter((q) => q.exam === e).length);
-      const cameIn = perExam.filter(Boolean).length;
-      const extra = t.id.startsWith("extra-");
-      return {
-        ...t,
-        own,
-        cameIn,
-        extra,
-        importance: rateImportance(cameIn, exams.length),
-        pattern: extra ? "" : describePattern(perExam),
-      };
-    })
-    .filter((t) => t.own.length)
-    .sort((a, b) => Number(a.extra) - Number(b.extra) || b.cameIn - a.cameIn || b.own.length - a.own.length);
-  const jump = (id: string) => document.getElementById(`wt-${id}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
-
-  return (
-    <>
-      <section className="rounded-2xl border border-border/60 p-4 sm:p-5 dark:border-[#1F2C34]">
-        <h3 className="mb-1 font-heading text-base font-bold">Topics</h3>
-        <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
-          Counted: the {exams.length} written exams in the book ({exams.join(", ")}th BCS). High: came in at least half of
-          them. Medium: at least a quarter. Low: less often.
-        </p>
-        <ul className="divide-y divide-border/60 dark:divide-[#1F2C34]">
-          {trends.map((t) => (
-            <li key={t.id}>
-              <button
-                type="button"
-                onClick={() => jump(t.id)}
-                className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 py-2.5 text-left hover:text-[#881337] dark:hover:text-[#FDA4AF]"
-              >
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold">{t.name}</span>
-                  <span className="block text-xs text-muted-foreground">{t.hint}</span>
-                </span>
-                <span className="flex shrink-0 items-center gap-1.5">
-                  <span className={plainChip}>
-                    {t.cameIn} of {exams.length} exams · {t.own.length} Qs
-                  </span>
-                  <span className={cn("rounded-md border px-2 py-0.5 text-[11px] font-bold", IMPORTANCE[t.importance])}>
-                    {t.importance}
-                  </span>
-                </span>
-              </button>
-              {t.pattern && t.pattern !== "No clear change" && t.pattern !== "Too few to show a trend" && (
-                <p className="pb-2 text-xs text-muted-foreground">{t.pattern}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-      {trends.map((t) => (
-        <section key={t.id} id={`wt-${t.id}`} className="scroll-mt-4 space-y-4 pt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-heading text-base font-bold">{t.name}</h3>
-            <span className={cn("rounded-md border px-2 py-0.5 text-[11px] font-bold", IMPORTANCE[t.importance])}>
-              {t.importance}
-            </span>
-          </div>
-          {t.own.map((q) => (
-            <Question key={q.id} q={q} />
-          ))}
-        </section>
-      ))}
-    </>
-  );
-}
-
 export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQuestions; onClose: () => void }) {
+  const hasTopics = Boolean(data.exams && data.topics);
+  const forTrends = React.useMemo(() => data.questions.map((q) => ({ bcs: q.exam ?? 0, topic: q.topic ?? "" })), [data]);
+  const trends = React.useMemo(
+    () => (data.exams && data.topics ? getTopicTrends({ exams: data.exams, topics: data.topics, questions: forTrends }) : []),
+    [data, forTrends]
+  );
+  const [tab, setTab] = React.useState<Tab>(hasTopics ? "topics" : "questions");
+  const [topic, setTopic] = React.useState<string | null>(null);
+  const [stretched, setStretched] = React.useState(readStretched);
   const body = React.useRef<HTMLDivElement>(null);
-  const close = React.useRef(onClose);
+  const progress = React.useRef<HTMLDivElement>(null);
+
+  const stretch = (next: boolean) => {
+    setStretched(next);
+    try {
+      localStorage.setItem(STRETCH_KEY, String(next));
+    } catch {}
+  };
+
+  // Written straight to the element, so scrolling does not redraw every question
+  const showProgress = () => {
+    const box = body.current;
+    if (!box || !progress.current) return;
+    const room = box.scrollHeight - box.clientHeight;
+    progress.current.style.width = `${room > 0 ? Math.min(100, (box.scrollTop / room) * 100) : 100}%`;
+  };
+  React.useEffect(showProgress, [tab, topic, stretched]);
+
+  const onKey = React.useRef<(e: KeyboardEvent) => void>(() => {});
   React.useEffect(() => {
-    close.current = onClose;
+    onKey.current = (e) => {
+      if (e.key === "Escape") {
+        if (stretched) stretch(false);
+        else onClose();
+      } else if (e.key.toLowerCase() === "f" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        stretch(!stretched);
+      }
+    };
   });
 
   // Stops the page behind from scrolling and the video from taking the keys
@@ -145,20 +105,56 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
     const root = document.documentElement;
     document.body.dataset.modalOpen = "true";
     root.style.overflow = "hidden";
+    root.style.scrollbarGutter = "auto";
     document.body.style.overflow = "hidden";
     body.current?.focus();
-    const handleKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    const handleKey = (e: KeyboardEvent) => onKey.current(e);
     window.addEventListener("keydown", handleKey);
     return () => {
       window.removeEventListener("keydown", handleKey);
       delete document.body.dataset.modalOpen;
       root.style.overflow = "";
+      root.style.scrollbarGutter = "";
       document.body.style.overflow = "";
     };
   }, []);
 
-  const inClass = data.questions.filter((q) => !q.extra);
-  const extra = data.questions.filter((q) => q.extra);
+  // In the order of the topics table, newest exam first inside a topic
+  const order = new Map(trends.map((t, i) => [t.id, i]));
+  const list = data.questions
+    .filter((q) => !topic || q.topic === topic)
+    .sort((a, b) =>
+      hasTopics
+        ? (order.get(a.topic ?? "") ?? 99) - (order.get(b.topic ?? "") ?? 99) || (b.exam ?? 0) - (a.exam ?? 0) || a.id - b.id
+        : Number(!!a.extra) - Number(!!b.extra) || a.id - b.id
+    );
+
+  const toTop = () => requestAnimationFrame(() => body.current?.scrollTo({ top: 0 }));
+
+  const openTab = (next: Tab) => {
+    if (next === tab) return;
+    // Questions and solutions have different heights: stay on the same question
+    const box = body.current;
+    const top = box?.getBoundingClientRect().top ?? 0;
+    const current =
+      tab !== "topics" && next !== "topics" && box && box.scrollTop > 0
+        ? [...box.querySelectorAll<HTMLElement>("[data-question]")].find((el) => el.getBoundingClientRect().bottom > top + 80)
+            ?.dataset.question
+        : undefined;
+    setTab(next);
+    if (!current) return toTop();
+    requestAnimationFrame(() => box?.querySelector(`[data-question="${current}"]`)?.scrollIntoView({ block: "start" }));
+  };
+
+  const chooseTopic = (id: string | null) => {
+    setTopic(id);
+    if (tab === "topics") setTab("questions");
+    toTop();
+  };
+
+  const sides = cn("px-4 sm:px-6 md:px-8", stretched && "md:px-10 lg:px-12");
+  const tabs = hasTopics ? TABS : TABS.filter((t) => t.id !== "topics");
+  const extraStart = hasTopics ? -1 : list.findIndex((q) => q.extra);
 
   return createPortal(
     <div
@@ -166,20 +162,48 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
       aria-modal="true"
       aria-label="Written Questions"
       data-modal-open="true"
-      className="fixed inset-0 z-[999999] flex items-center justify-center bg-white/95 backdrop-blur-3xl sm:p-4 md:p-6 dark:bg-[#070B0E]/95"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className={cn(
+        "fixed inset-0 z-[999999] flex items-center justify-center bg-white/95 backdrop-blur-3xl dark:bg-[#070B0E]/95",
+        !stretched && "sm:p-4 md:p-6"
+      )}
+      onClick={(e) => !stretched && e.target === e.currentTarget && onClose()}
     >
-      <div className="flex h-[100dvh] w-full max-w-[1100px] flex-col overflow-hidden border-border/80 bg-white shadow-2xl sm:h-[96vh] sm:rounded-3xl sm:border dark:border-[#1F2C34] dark:bg-[#0D1318]">
-        <header className="shrink-0 space-y-2 px-4 py-3 sm:px-6 md:px-8 dark:bg-[#111820]">
+      <div
+        className={cn(
+          "flex w-full flex-col overflow-hidden bg-white dark:bg-[#0D1318]",
+          stretched
+            ? "h-full"
+            : "h-[100dvh] max-w-[1360px] border-border/80 shadow-2xl sm:h-[96vh] sm:rounded-3xl sm:border dark:border-[#1F2C34]"
+        )}
+      >
+        <header className={cn("shrink-0 space-y-2.5 py-3 dark:bg-[#111820]", sides)}>
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#881337]/15 bg-[#FFF1F2] px-2.5 py-0.5 text-[11px] font-bold text-[#881337] dark:border-[#881337]/30 dark:bg-[#881337]/20 dark:text-[#FDA4AF]">
                 <FileText className="h-3 w-3" />
                 Written Questions
               </span>
-              <span className={plainChip}>{data.questions.length} Qs</span>
+              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border/40 bg-muted/60 px-2 py-0.5 font-mono text-[11px] text-muted-foreground dark:border-[#1F2C34] dark:bg-black/40 dark:text-[#9AA7AE]">
+                <FileQuestion className="h-3 w-3 text-[#BE123C] dark:text-[#FDA4AF]" />
+                {data.questions.length} Qs
+              </span>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => stretch(!stretched)}
+                title={stretched ? "Restore windowed view (Esc)" : "Stretch to full screen (F)"}
+                aria-label={stretched ? "Restore windowed view" : "Stretch to full screen"}
+                className={cn(
+                  "flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                  stretched
+                    ? "border-[#881337] bg-[#881337] text-white"
+                    : "border-border/60 text-muted-foreground hover:border-[#881337]/30 hover:bg-[#FFF1F2] hover:text-[#881337] dark:border-[#1F2C34] dark:hover:bg-[#881337]/20 dark:hover:text-[#FDA4AF]"
+                )}
+              >
+                {stretched ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                <span className="hidden sm:inline">{stretched ? "Restore" : "Stretch"}</span>
+              </button>
               <button
                 type="button"
                 onClick={onClose}
@@ -190,36 +214,94 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
               </button>
             </div>
           </div>
-          <h2 className="truncate font-heading text-sm font-bold tracking-tight sm:text-base md:text-lg">{data.classTitle}</h2>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="min-w-0 truncate font-heading text-sm font-bold tracking-tight sm:text-base md:text-lg">
+              {data.classTitle}
+            </h2>
+            <div
+              role="tablist"
+              className="flex shrink-0 rounded-xl border border-border/40 bg-muted/70 p-1 dark:border-[#1F2C34] dark:bg-black/50"
+            >
+              {tabs.map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => openTab(id)}
+                  className={cn(
+                    "flex min-h-[36px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors sm:text-sm",
+                    tab === id ? "bg-[#881337] text-white" : "text-muted-foreground hover:text-[#881337] dark:hover:text-[#FDA4AF]"
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         </header>
+
+        {/* Shows how far down the list you are, like the exam window */}
+        <div className="h-0.5 w-full shrink-0 bg-border/60 dark:bg-white/10" aria-hidden="true">
+          <div
+            ref={progress}
+            className="h-full w-0 bg-gradient-to-r from-[#881337] via-[#BE123C] to-[#E11D48] transition-[width] duration-75 ease-out dark:from-[#FDA4AF] dark:via-[#FB7185] dark:to-[#F43F5E]"
+          />
+        </div>
+
+        {tab !== "topics" && hasTopics && (
+          <div className={cn("no-scrollbar flex shrink-0 gap-6 overflow-x-auto border-b border-border/60 dark:border-[#1F2C34]", sides)}>
+            {[{ id: null, name: "All topics", importance: undefined }, ...trends].map((t) => {
+              const chosen = topic === t.id;
+              return (
+                <button
+                  key={t.id ?? "all"}
+                  type="button"
+                  aria-pressed={chosen}
+                  onClick={() => chooseTopic(t.id)}
+                  className={cn(
+                    "flex min-h-[46px] shrink-0 cursor-pointer items-center gap-2 border-b-2 pt-0.5 text-sm transition-colors",
+                    chosen
+                      ? cn("font-semibold text-foreground", LINE_STYLE[t.importance ?? "All"])
+                      : "border-transparent font-medium text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {t.importance && <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", DOT_STYLE[t.importance])} />}
+                  {t.name}
+                  <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                    {t.id ? data.questions.filter((q) => q.topic === t.id).length : data.questions.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div
           ref={body}
-          tabIndex={-1}
-          className="no-scrollbar flex-1 overflow-y-auto overscroll-contain px-4 py-5 outline-none sm:px-6 sm:py-7 md:px-8"
+          role="tabpanel"
+          tabIndex={0}
+          onScroll={showProgress}
+          className={cn("no-scrollbar flex-1 overflow-y-auto overscroll-contain py-5 outline-none sm:py-7", sides)}
         >
-          <div className="mx-auto max-w-[57rem] space-y-4">
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              From the written question bank book. The text was read from the page pictures by machine and checked; if
-              something looks wrong, check the printed page shown on the question.
-            </p>
-            {data.exams && data.topics ? (
-              <TopicView data={{ ...data, exams: data.exams, topics: data.topics }} />
-            ) : (
-              inClass.map((q) => <Question key={q.id} q={q} />)
-            )}
-            {!data.topics && extra.length > 0 && (
-              <>
-                <h3 className="pt-4 font-heading text-base font-bold">Not in any class ({extra.length})</h3>
-                <p className="text-xs text-muted-foreground">
-                  Written questions of this subject that no class topic covers, such as essays, letters and translations.
-                </p>
-                {extra.map((q) => (
-                  <Question key={q.id} q={q} />
-                ))}
-              </>
-            )}
-          </div>
+          {tab === "topics" && data.exams ? (
+            <TopicsTable exams={data.exams} trends={trends} questions={forTrends} onChoose={chooseTopic} kind="written" />
+          ) : (
+            <div className="space-y-4 sm:space-y-5">
+              {list.map((q, i) => (
+                <React.Fragment key={q.id}>
+                  {i === extraStart && (
+                    <h3 className="mx-auto max-w-[57rem] pt-4 font-heading text-sm font-bold text-muted-foreground">
+                      Not in any class: written questions of this subject that no class topic covers
+                    </h3>
+                  )}
+                  <QuestionCard index={i + 1} q={q} solution={tab === "solutions"} />
+                </React.Fragment>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>,
