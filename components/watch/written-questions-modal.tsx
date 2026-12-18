@@ -45,6 +45,24 @@ function groupBySolution(list: WrittenQuestion[]) {
   return groups;
 }
 
+const CHOICE_PICTURE = /^!\[([^\]]*)\]\(fig:([\w.-]+\.png)\)$/;
+
+/** A choice's text; a choice that is a picture from the book (a word's mirror image) shows as that picture */
+function ChoiceText({ text }: { text: string }) {
+  const picture = text.match(CHOICE_PICTURE);
+  if (picture)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={`/api/written-image/${picture[2]}`}
+        alt={picture[1].replace(/^চিত্র:\s*/, "")}
+        className="h-7 w-auto max-w-full rounded bg-white px-1.5 py-0.5 sm:h-8"
+      />
+    );
+  if (!text) return <span className="text-muted-foreground">see the picture</span>;
+  return <WrittenMarkdown text={text} labels={false} />;
+}
+
 /** Mental ability MCQ: choose, then Check answers shows right and wrong; Solutions shows the book's answer */
 function Choices({
   q,
@@ -96,7 +114,7 @@ function Choices({
               {key}
             </span>
             <span className="min-w-0 flex-1 leading-snug">
-              {q.mcq.options[key] ? <WrittenMarkdown text={q.mcq.options[key]} labels={false} /> : <span className="text-muted-foreground">see the picture</span>}
+              <ChoiceText text={q.mcq.options[key]} />
             </span>
             {isRight && <CheckCircle2 className="ml-auto h-5 w-5 shrink-0 text-emerald-500" aria-label="Right answer" />}
             {isWrong && <XCircle className="ml-auto h-5 w-5 shrink-0 text-[#BE123C]" aria-label="Your answer, wrong" />}
@@ -145,7 +163,7 @@ function QuestionCard({
             <span className={chip}>বইয়ের পৃষ্ঠা {one.page}</span>
           </div>
           <div className="text-base font-medium leading-[1.7] text-foreground sm:text-[18px]">
-            <WrittenMarkdown text={one.mcq ? one.mcq.stem : solution && one.intro !== undefined ? one.intro : one.question} />
+            <WrittenMarkdown text={one.mcq ? one.mcq.stem : solution && one.intro !== undefined ? one.intro : one.question} chips={one.bcs} />
           </div>
           {one.mcq && (
             <Choices

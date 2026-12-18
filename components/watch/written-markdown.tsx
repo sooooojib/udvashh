@@ -8,6 +8,9 @@ import { fixMathLine } from "@/lib/fix-math";
 
 // Marks ("1×5=5") are printed only in questions: in a solution the same shape is a working
 const ShowMarks = React.createContext(true);
+// The BCS exams the card already shows as chips; a tag in the text naming only these is left out
+const ChipExams = React.createContext<string[]>([]);
+const examNumbers = (text: string) => text.match(/[০-৯0-9]+/g) ?? [];
 
 // The book text uses a small part of markdown: tables, lists, **bold**, a few headings and quotes.
 // Line breaks matter, so every line stays its own line.
@@ -32,13 +35,17 @@ const DECOR = new RegExp(`(${TAG})|(${MARKS})|(${LABEL})`, "gi");
 
 function Decorated({ text }: { text: string }) {
   const showMarks = React.useContext(ShowMarks);
+  const chips = React.useContext(ChipExams);
   const out: React.ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(DECOR)) {
     const at = m.index ?? 0;
     if (at > last) out.push(text.slice(last, at));
     const [whole, tag, marks] = m;
-    if (tag) {
+    if (tag && chips.length && examNumbers(tag).every((n) => chips.includes(n))) {
+      // the card already shows this question's BCS exams as chips: not a second time in the text
+      if (out.length && typeof out[out.length - 1] === "string") out[out.length - 1] = (out[out.length - 1] as string).trimEnd();
+    } else if (tag) {
       out.push(
         <span key={at} className="mx-0.5 inline-block whitespace-nowrap rounded-md bg-[#FFF1F2] px-1.5 py-px align-middle text-[0.72em] font-semibold text-[#881337] dark:bg-[#881337]/20 dark:text-[#FDA4AF]">
           {tag.slice(1, -1).trim()}
@@ -241,7 +248,18 @@ function moveFigures(text: string, layouts: Record<string, FigureLayout>) {
 }
 
 /** labels: bold a short "word:" at the start of a line (off for MCQ choices such as "Chase: Mental") */
-export function WrittenMarkdown({ text, marks = true, labels = true }: { text: string; marks?: boolean; labels?: boolean }) {
+/** chips: the BCS exams the card shows as chips; a "[৪৭ ও ৩৬তম বিসিএস]" tag naming only these is not shown again */
+export function WrittenMarkdown({
+  text,
+  marks = true,
+  labels = true,
+  chips,
+}: {
+  text: string;
+  marks?: boolean;
+  labels?: boolean;
+  chips?: string[];
+}) {
   const { layouts } = React.useContext(FigureCropsContext);
   const lines = moveFigures(joinBlocks(clean(text)), layouts).split("\n");
   const out: React.ReactNode[] = [];
@@ -288,7 +306,9 @@ export function WrittenMarkdown({ text, marks = true, labels = true }: { text: s
   }
   return (
     <ShowMarks.Provider value={marks}>
-      <div className="space-y-1.5 leading-[1.7]">{out}</div>
+      <ChipExams.Provider value={chips ? chips.flatMap(examNumbers) : []}>
+        <div className="space-y-1.5 leading-[1.7]">{out}</div>
+      </ChipExams.Provider>
     </ShowMarks.Provider>
   );
 }
