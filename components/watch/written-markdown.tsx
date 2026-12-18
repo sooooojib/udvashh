@@ -188,6 +188,18 @@ function joinBlocks(text: string): string {
 }
 
 /** marks={false} for solutions: no "Marks" badges there */
+// "System Software: ...", "Cache memory এর কাজ:", "নমুনা উত্তর:": a short label (up to five words) ending in a colon at the
+// start of a line is bold. Not option lines "(ক) Chase: Mental", analogies "Cloth :: ?", times "৭:৪৫", links or maths.
+const LABEL_COLON = /^(\s*(?:■\s*)?)([^\s:ঃ*|=\\[(!০-৯0-9][^:ঃ\n*=\\।?|[\]]{0,44}?)\s*([:ঃ])(?=\s|$)/;
+function boldLabel(line: string) {
+  if (line.includes("::") || line.includes("](fig:")) return line; // analogies; pictures "![চিত্র: ...](fig:...)"
+  const m = line.match(LABEL_COLON);
+  if (!m) return line;
+  const label = m[2].trim();
+  if (label.split(/\s+/).length > 5 || !/[A-Za-z\u0980-\u09E5\u09F0-\u09FF]/.test(label)) return line;
+  return `${m[1]}**${label}${m[3]}**${line.slice(m[0].length)}`;
+}
+
 /**
  * Pictures the owner moved on the site: each move steps over one line of text. The picture is taken out of its
  * line and becomes a line of its own. A table counts as one line, so a picture never lands inside it.
@@ -261,14 +273,14 @@ export function WrittenMarkdown({ text, marks = true }: { text: string; marks?: 
         <p key={i} className="flex gap-2 pl-1">
           <span aria-hidden className="select-none text-[#BE123C] dark:text-[#FDA4AF]">•</span>
           <span>
-            <Inline text={t.slice(2)} />
+            <Inline text={boldLabel(t.slice(2))} />
           </span>
         </p>
       );
     } else {
       out.push(
         <p key={i}>
-          <Inline text={line} />
+          <Inline text={boldLabel(line)} />
         </p>
       );
     }

@@ -26,6 +26,8 @@ export type WrittenQuestion = {
   exam?: number | null;
   /** The book prints one answer for a group of similar questions: the question whose answer this is */
   sharedFrom?: number;
+  /** That question's text, shown with the answer so it is clear what the answer was written for */
+  sharedQuestion?: string;
 };
 
 export type WrittenClassQuestions = {
@@ -40,7 +42,7 @@ export type WrittenClassQuestions = {
 // The upload script cannot clear this cache. Change UPLOADED and publish after an upload
 // to show it at once; otherwise it shows within a day.
 const DAY = 60 * 60 * 24;
-const UPLOADED = "2026-12-19e";
+const UPLOADED = "2026-12-19f";
 
 const fromNeon = unstable_cache(
   async (slug: string): Promise<WrittenClassQuestions | null> => {

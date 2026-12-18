@@ -75,14 +75,17 @@ function QuestionCard({ index, qs, solution }: { index: number; qs: WrittenQuest
       ))}
       {solution && (
         <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-base leading-[1.7] sm:p-5 sm:text-[18px] dark:bg-emerald-950/20">
-          {qs.length > 1 ? (
-            <p className="mb-3 text-sm font-medium text-muted-foreground">The book gives one answer for these {qs.length} questions.</p>
-          ) : (
-            q.sharedFrom !== undefined &&
-            q.solution && (
-              <p className="mb-3 text-sm font-medium text-muted-foreground">
-                The book prints one answer for this group of similar questions.
+          {q.sharedFrom !== undefined && q.solution && !qs.some((x) => x.id === q.sharedFrom) ? (
+            // The answer was written for another question (the book answers a row of questions once): show that one
+            <div className="mb-4 rounded-lg border border-border/60 bg-card/70 p-3 text-sm sm:text-base dark:border-[#1F2C34]">
+              <p className="mb-1 text-sm font-medium text-muted-foreground">
+                The book gives one answer for a row of similar questions. It answers this one together with:
               </p>
+              {q.sharedQuestion ? <WrittenMarkdown text={q.sharedQuestion} /> : null}
+            </div>
+          ) : (
+            qs.length > 1 && (
+              <p className="mb-3 text-sm font-medium text-muted-foreground">The book gives one answer for these {qs.length} questions.</p>
             )
           )}
           {q.solution ? (
