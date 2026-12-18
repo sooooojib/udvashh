@@ -27,31 +27,63 @@ const ordinal = (n: number) => {
   return `${n}${tens >= 11 && tens <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
 };
 
-function QuestionCard({ index, q, solution }: { index: number; q: WrittenQuestion; solution: boolean }) {
+// Questions the book answers with the very same text are shown in one card: each question with its own tags, then the answer once.
+// (Long answers only, so two short answers that happen to match never join.)
+function groupBySolution(list: WrittenQuestion[]) {
+  const groups: WrittenQuestion[][] = [];
+  const bySolution = new Map<string, WrittenQuestion[]>();
+  for (const q of list) {
+    const key = q.solution.trim();
+    const group = key.length >= 120 ? bySolution.get(key) : undefined;
+    if (group) group.push(q);
+    else {
+      const fresh = [q];
+      groups.push(fresh);
+      if (key.length >= 120) bySolution.set(key, fresh);
+    }
+  }
+  return groups;
+}
+
+function QuestionCard({ index, qs, solution }: { index: number; qs: WrittenQuestion[]; solution: boolean }) {
+  const q = qs[0];
   return (
     <article
       data-question={q.id}
       className="mx-auto w-full max-w-[57rem] rounded-2xl border border-border/60 bg-card p-4 sm:p-6 dark:border-[#1F2C34] dark:bg-[#111820]"
     >
-      <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 font-mono text-sm font-bold text-muted-foreground">{index}.</span>
-        {!q.bcs.length && q.exam && <span className={examChip}>{ordinal(q.exam)} BCS</span>}
-        {q.bcs.map((b) => (
-          <span key={b} className={examChip}>
-            {b}
-          </span>
-        ))}
-        <span className={chip}>বইয়ের পৃষ্ঠা {q.page}</span>
-      </div>
-      <div className="text-base font-medium leading-[1.7] text-foreground sm:text-[18px]">
-        <WrittenMarkdown text={solution && q.intro !== undefined ? q.intro : q.question} />
-      </div>
+      {qs.map((one, n) => (
+        <div key={one.id} className={cn(n > 0 && "mt-4 border-t border-dashed border-border/70 pt-4 dark:border-[#1F2C34]")}>
+          <div className="mb-3 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 font-mono text-sm font-bold text-muted-foreground">
+              {index}
+              {qs.length > 1 && String.fromCharCode(97 + n)}.
+            </span>
+            {!one.bcs.length && one.exam && <span className={examChip}>{ordinal(one.exam)} BCS</span>}
+            {one.bcs.map((b) => (
+              <span key={b} className={examChip}>
+                {b}
+              </span>
+            ))}
+            {!one.bcs.length && !one.exam && <span className={chip}>বইয়ে বিসিএস উল্লেখ নেই</span>}
+            <span className={chip}>বইয়ের পৃষ্ঠা {one.page}</span>
+          </div>
+          <div className="text-base font-medium leading-[1.7] text-foreground sm:text-[18px]">
+            <WrittenMarkdown text={solution && one.intro !== undefined ? one.intro : one.question} />
+          </div>
+        </div>
+      ))}
       {solution && (
         <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-base leading-[1.7] sm:p-5 sm:text-[18px] dark:bg-emerald-950/20">
-          {q.sharedFrom !== undefined && q.solution && (
-            <p className="mb-3 text-sm font-medium text-muted-foreground">
-              The book prints one answer for this group of similar questions.
-            </p>
+          {qs.length > 1 ? (
+            <p className="mb-3 text-sm font-medium text-muted-foreground">The book gives one answer for these {qs.length} questions.</p>
+          ) : (
+            q.sharedFrom !== undefined &&
+            q.solution && (
+              <p className="mb-3 text-sm font-medium text-muted-foreground">
+                The book prints one answer for this group of similar questions.
+              </p>
+            )
           )}
           {q.solution ? (
             <WrittenMarkdown text={q.solution} marks={false} />
@@ -169,7 +201,8 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
 
   const sides = cn("px-4 sm:px-6 md:px-8", stretched && "md:px-10 lg:px-12");
   const tabs = hasTopics ? TABS : TABS.filter((t) => t.id !== "topics");
-  const extraStart = hasTopics ? -1 : list.findIndex((q) => q.extra);
+  const groups = groupBySolution(list);
+  const extraStart = hasTopics ? -1 : groups.findIndex((g) => g[0].extra);
 
   return createPortal(
     <div
@@ -305,14 +338,14 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
             <TopicsTable exams={data.exams} trends={trends} questions={forTrends} onChoose={chooseTopic} kind="written" />
           ) : (
             <div className="space-y-4 sm:space-y-5">
-              {list.map((q, i) => (
-                <React.Fragment key={q.id}>
+              {groups.map((qs, i) => (
+                <React.Fragment key={qs[0].id}>
                   {i === extraStart && (
                     <h3 className="mx-auto max-w-[57rem] pt-4 font-heading text-sm font-bold text-muted-foreground">
                       Not in any class: written questions of this subject that no class topic covers
                     </h3>
                   )}
-                  <QuestionCard index={i + 1} q={q} solution={tab === "solutions"} />
+                  <QuestionCard index={i + 1} qs={qs} solution={tab === "solutions"} />
                 </React.Fragment>
               ))}
             </div>

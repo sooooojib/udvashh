@@ -17,7 +17,7 @@ type FigureCrops = {
 
 export const FigureCropsContext = React.createContext<FigureCrops>({ crops: {}, canCrop: false, setCrop: () => {} });
 
-const FRAME = "my-2 block rounded-lg border border-border/60 bg-white p-1 dark:border-[#1F2C34]";
+const FRAME = "mx-auto my-2 block rounded-lg border border-border/60 bg-white p-1 dark:border-[#1F2C34]";
 
 /**
  * A picture cut from the written book; when the owner cropped it on the site, only that part shows.
@@ -38,7 +38,7 @@ export function BookFigure({ name, alt }: { name: string; alt: string }) {
 
   if (!canCrop) return picture;
   return (
-    <span className="group relative block w-fit max-w-full">
+    <span className="group relative mx-auto block w-fit max-w-full">
       {picture}
       <button
         type="button"
