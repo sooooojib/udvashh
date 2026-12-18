@@ -3,6 +3,10 @@
 import * as React from "react";
 import { LatexRenderer } from "@/components/exams/latex-renderer";
 import { BookFigure } from "./book-figure";
+import { fixMathLine } from "@/lib/fix-math";
+
+// Marks ("1×5=5") are printed only in questions: in a solution the same shape is a working
+const ShowMarks = React.createContext(true);
 
 // The book text uses a small part of markdown: tables, lists, **bold**, a few headings and quotes.
 // Line breaks matter, so every line stays its own line.
@@ -17,12 +21,16 @@ const MATH = /(\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$(?!\$)[^$\n]
 
 // (a) (ii) (খ) (১) at any place, and "০১." "1." "ii." at the start of a line
 const LABEL = String.raw`(?:^|(?<=\s))\((?:[a-z]|[ivx]{1,4}|[ক-ঙ]|[0-9০-৯]{1,2})\)|^\s*(?:[0-9০-৯]{1,2}|[ivx]{1,4})[.)](?=\s)`;
-// 1×5=5, 3 × 10 = 30, 10+7+3=20, and a bare mark after "words." or ":" at the end of an instruction
-const MARKS = String.raw`[0-9০-৯]+\s*[×xX]\s*[0-9০-৯]+\s*[=\-]\s*[0-9০-৯]+(?![\w(])|[0-9০-৯]+(?:\s*\+\s*[0-9০-৯]+)+\s*=\s*[0-9০-৯]+(?![\w(])|(?<=(?:words\)?|passage|following|essay|below)[.:]?\s+)[0-9]{1,2}\s*$`;
+// 1×5=5, 3 × 10 = 30, 10+7+3=20 (standing alone), and a bare mark after "words." or ":" at the end of an instruction
+// A sum inside a longer working ("৯x + ১২ + ৫৪ = ১২০ - ৯x") is maths, not marks: nothing may be added on either side.
+const ALONE_BEFORE = String.raw`(?<![\w০-৯.]|[+\-−×÷=*/^]\s*)`;
+const ALONE_AFTER = String.raw`(?![\w(০-৯]|\s*[+\-−×÷=*/^])`;
+const MARKS = String.raw`${ALONE_BEFORE}(?:[0-9০-৯]+\s*[×xX]\s*[0-9০-৯]+\s*[=\-]\s*[0-9০-৯]+|[0-9০-৯]+(?:\s*\+\s*[0-9০-৯]+)+\s*=\s*[0-9০-৯]+)${ALONE_AFTER}|(?<=(?:words\)?|passage|following|essay|below)[.:]?\s+)[0-9]{1,2}\s*$`;
 const TAG = String.raw`\[[^\]\n]*(?:বিসিএস|BCS)[^\]\n]*\]`;
 const DECOR = new RegExp(`(${TAG})|(${MARKS})|(${LABEL})`, "gi");
 
 function Decorated({ text }: { text: string }) {
+  const showMarks = React.useContext(ShowMarks);
   const out: React.ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(DECOR)) {
@@ -35,6 +43,8 @@ function Decorated({ text }: { text: string }) {
           {tag.slice(1, -1).trim()}
         </span>
       );
+    } else if (marks && !showMarks) {
+      out.push(marks);
     } else if (marks) {
       out.push(
         <span key={at} className="ml-1 inline-block whitespace-nowrap rounded-md border border-border/60 px-1.5 py-px align-middle text-[11px] font-semibold tabular-nums text-muted-foreground dark:border-[#1F2C34]">
@@ -57,7 +67,8 @@ function Decorated({ text }: { text: string }) {
 function Plain({ text }: { text: string }) {
   return (
     <>
-      {text.split(MATH).map((piece, i) =>
+      {/* the book's maths often runs over several lines: each line is repaired on its own */}
+      {fixMathLine(text).split(MATH).map((piece, i) =>
         i % 2 ? <LatexRenderer key={i} content={piece} /> : piece ? <Decorated key={i} text={piece} /> : null
       )}
     </>
@@ -163,8 +174,21 @@ function Table({ rows }: { rows: string[] }) {
   );
 }
 
-export function WrittenMarkdown({ text }: { text: string }) {
-  const lines = clean(text).split("\n");
+/**
+ * A \begin{aligned} ... \end{aligned} block written over several lines is one piece of maths (its rows end in "\\"):
+ * put it on one line as display maths, without the \( \) the book put around single cells. KaTeX has no tabular: array.
+ */
+function joinBlocks(text: string): string {
+  return text.replace(/\\begin\{(\w+\*?)\}[\s\S]*?\\end\{\1\}/g, (block) =>
+    block.includes("\n")
+      ? "\\[" + block.replace(/\\[()[\]]/g, "").replace(/\{tabular\}/g, "{array}").replace(/\s*\n\s*/g, " ") + "\\]"
+      : block
+  );
+}
+
+/** marks={false} for solutions: no "Marks" badges there */
+export function WrittenMarkdown({ text, marks = true }: { text: string; marks?: boolean }) {
+  const lines = joinBlocks(clean(text)).split("\n");
   const out: React.ReactNode[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -207,5 +231,9 @@ export function WrittenMarkdown({ text }: { text: string }) {
       );
     }
   }
-  return <div className="space-y-1 leading-relaxed">{out}</div>;
+  return (
+    <ShowMarks.Provider value={marks}>
+      <div className="space-y-1 leading-relaxed">{out}</div>
+    </ShowMarks.Provider>
+  );
 }

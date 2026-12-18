@@ -54,7 +54,7 @@ function QuestionCard({ index, q, solution }: { index: number; q: WrittenQuestio
             </p>
           )}
           {q.solution ? (
-            <WrittenMarkdown text={q.solution} />
+            <WrittenMarkdown text={q.solution} marks={false} />
           ) : (
             <p className="text-muted-foreground">The book gives no solution for this question.</p>
           )}
