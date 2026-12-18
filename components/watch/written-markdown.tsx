@@ -1,0 +1,119 @@
+"use client";
+
+import * as React from "react";
+import { LatexRenderer } from "@/components/exams/latex-renderer";
+
+// The book text uses a small part of markdown: tables, lists, **bold**, a few headings and quotes.
+// Line breaks matter, so every line stays its own line.
+
+const clean = (s: string) =>
+  s
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/?(sup|sub|b|i|u|span|p|div|strong|em)[^>]*>/gi, "");
+
+function Inline({ text }: { text: string }) {
+  const pieces = clean(text).split(/\*\*(.+?)\*\*/g);
+  return (
+    <>
+      {pieces.map((piece, i) =>
+        piece ? (
+          i % 2 ? (
+            <strong key={i} className="font-semibold text-foreground">
+              <LatexRenderer content={piece} />
+            </strong>
+          ) : (
+            <LatexRenderer key={i} content={piece} />
+          )
+        ) : null
+      )}
+    </>
+  );
+}
+
+const cells = (line: string) =>
+  line
+    .trim()
+    .replace(/^\||\|$/g, "")
+    .split("|")
+    .map((c) => c.trim());
+
+function Table({ rows }: { rows: string[] }) {
+  const body = rows.filter((r) => !/^\|?\s*:?-{2,}/.test(r.trim()));
+  const hasHead = rows.length > 1 && /^\|?\s*:?-{2,}/.test(rows[1]?.trim() ?? "");
+  const [head, ...rest] = hasHead ? body : [null, ...body];
+  return (
+    <div className="my-2 overflow-x-auto">
+      <table className="w-full border-collapse text-sm">
+        {head && (
+          <thead>
+            <tr>
+              {cells(head).map((c, i) => (
+                <th key={i} className="border border-border/60 bg-muted/60 px-2 py-1.5 text-left font-semibold dark:border-[#1F2C34] dark:bg-black/40">
+                  <Inline text={c} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
+        <tbody>
+          {rest.map((r, ri) => (
+            <tr key={ri}>
+              {cells(r!).map((c, i) => (
+                <td key={i} className="border border-border/60 px-2 py-1.5 align-top dark:border-[#1F2C34]">
+                  <Inline text={c} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function WrittenMarkdown({ text }: { text: string }) {
+  const lines = clean(text).split("\n");
+  const out: React.ReactNode[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const t = line.trim();
+    if (t.startsWith("|")) {
+      const rows: string[] = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) rows.push(lines[i++]);
+      i--;
+      out.push(<Table key={i} rows={rows} />);
+    } else if (!t) {
+      out.push(<div key={i} className="h-2" />);
+    } else if (/^---+$/.test(t)) {
+      out.push(<hr key={i} className="my-2 border-border/60 dark:border-[#1F2C34]" />);
+    } else if (/^#+ /.test(t)) {
+      out.push(
+        <p key={i} className="mt-2 font-semibold text-foreground">
+          <Inline text={t.replace(/^#+ /, "")} />
+        </p>
+      );
+    } else if (/^> /.test(t)) {
+      out.push(
+        <p key={i} className="border-l-2 border-[#881337]/40 pl-3 italic">
+          <Inline text={t.slice(2)} />
+        </p>
+      );
+    } else if (/^[-*•] /.test(t)) {
+      out.push(
+        <p key={i} className="flex gap-2 pl-1">
+          <span aria-hidden className="select-none text-[#BE123C] dark:text-[#FDA4AF]">•</span>
+          <span>
+            <Inline text={t.slice(2)} />
+          </span>
+        </p>
+      );
+    } else {
+      out.push(
+        <p key={i}>
+          <Inline text={line} />
+        </p>
+      );
+    }
+  }
+  return <div className="space-y-1 leading-relaxed">{out}</div>;
+}

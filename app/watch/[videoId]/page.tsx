@@ -9,6 +9,7 @@ import {
 import { getSession } from "@/lib/auth/session";
 import { VideoPlayer } from "@/components/watch/video-player";
 import { BcsQuestionsCard } from "@/components/watch/bcs-questions-card";
+import { WrittenQuestionsCard } from "@/components/watch/written-questions-card";
 import { VideoPdfSection } from "@/components/watch/video-pdf-section";
 import { getUserExamAttempts } from "@/app/actions/exams";
 import { getPlaylistName } from "@/lib/youtube/playlists";
@@ -18,6 +19,7 @@ import { compareVideos } from "@/lib/utils/format";
 import { getConnectedDailyExam, type ExamItem } from "@/lib/exams";
 import { canSeeBcsQuestions } from "@/lib/bcs-access";
 import { getBcsClassQuestions } from "@/lib/bcs-questions";
+import { getWrittenClassQuestions } from "@/lib/written-questions";
 
 interface WatchPageProps {
   params: Promise<{ videoId: string }>;
@@ -68,12 +70,13 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
   const connectedExam: ExamItem | null = getConnectedDailyExam(video.title);
 
   // All cached: a repeat visit runs no Neon queries
-  const [playlistRows, pdfRows, userProgress, userAttempts, bcsQuestions] = await Promise.all([
+  const [playlistRows, pdfRows, userProgress, userAttempts, bcsQuestions, writtenQuestions] = await Promise.all([
     getCachedVideosByPlaylists(video.playlist_id ? [video.playlist_id] : []),
     getCachedVideoPdfs(video.id),
     getCachedUserProgress(session.id),
     connectedExam ? getUserExamAttempts() : null,
     canSeeBcsQuestions(session.email) ? getBcsClassQuestions(video.title) : null,
+    canSeeBcsQuestions(session.email) ? getWrittenClassQuestions(video.title) : null,
   ]);
 
   const progress = userProgress.find((p) => p.video_id === video.id);
@@ -150,6 +153,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
       />
 
       {bcsQuestions && <BcsQuestionsCard data={bcsQuestions} />}
+      {writtenQuestions && <WrittenQuestionsCard data={writtenQuestions} />}
 
       <VideoPdfSection
         videoId={video.id}
