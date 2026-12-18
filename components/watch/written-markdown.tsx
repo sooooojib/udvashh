@@ -11,6 +11,58 @@ const clean = (s: string) =>
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/?(sup|sub|b|i|u|span|p|div|strong|em)[^>]*>/gi, "");
 
+// Maths stays whole; only the text around it is decorated
+const MATH = /(\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$(?!\$)[^$\n]+?\$)/;
+
+// (a) (ii) (খ) (১) at any place, and "০১." "1." "ii." at the start of a line
+const LABEL = String.raw`(?:^|(?<=\s))\((?:[a-z]|[ivx]{1,4}|[ক-ঙ]|[0-9০-৯]{1,2})\)|^\s*(?:[0-9০-৯]{1,2}|[ivx]{1,4})[.)](?=\s)`;
+// 1×5=5, 3 × 10 = 30, 10+7+3=20, and a bare mark after "words." or ":" at the end of an instruction
+const MARKS = String.raw`[0-9০-৯]+\s*[×xX]\s*[0-9০-৯]+\s*[=\-]\s*[0-9০-৯]+(?![\w(])|[0-9০-৯]+(?:\s*\+\s*[0-9০-৯]+)+\s*=\s*[0-9০-৯]+(?![\w(])|(?<=(?:words\)?|passage|following|essay|below)[.:]?\s+)[0-9]{1,2}\s*$`;
+const TAG = String.raw`\[[^\]\n]*(?:বিসিএস|BCS)[^\]\n]*\]`;
+const DECOR = new RegExp(`(${TAG})|(${MARKS})|(${LABEL})`, "gi");
+
+function Decorated({ text }: { text: string }) {
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(DECOR)) {
+    const at = m.index ?? 0;
+    if (at > last) out.push(text.slice(last, at));
+    const [whole, tag, marks] = m;
+    if (tag) {
+      out.push(
+        <span key={at} className="mx-0.5 inline-block whitespace-nowrap rounded-md bg-[#FFF1F2] px-1.5 py-px align-middle text-[11px] font-semibold text-[#881337] dark:bg-[#881337]/20 dark:text-[#FDA4AF]">
+          {tag.slice(1, -1).trim()}
+        </span>
+      );
+    } else if (marks) {
+      out.push(
+        <span key={at} className="ml-1 inline-block whitespace-nowrap rounded-md border border-border/60 px-1.5 py-px align-middle text-[11px] font-semibold tabular-nums text-muted-foreground dark:border-[#1F2C34]">
+          Marks {marks.trim()}
+        </span>
+      );
+    } else {
+      out.push(
+        <strong key={at} className="font-bold text-[#881337] dark:text-[#FDA4AF]">
+          {whole}
+        </strong>
+      );
+    }
+    last = at + whole.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return <>{out}</>;
+}
+
+function Plain({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(MATH).map((piece, i) =>
+        i % 2 ? <LatexRenderer key={i} content={piece} /> : piece ? <Decorated key={i} text={piece} /> : null
+      )}
+    </>
+  );
+}
+
 function Inline({ text }: { text: string }) {
   const pieces = clean(text).split(/\*\*(.+?)\*\*/g);
   return (
@@ -19,10 +71,10 @@ function Inline({ text }: { text: string }) {
         piece ? (
           i % 2 ? (
             <strong key={i} className="font-semibold text-foreground">
-              <LatexRenderer content={piece} />
+              <Plain text={piece} />
             </strong>
           ) : (
-            <LatexRenderer key={i} content={piece} />
+            <Plain key={i} text={piece} />
           )
         ) : null
       )}

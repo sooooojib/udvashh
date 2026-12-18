@@ -43,7 +43,7 @@ function QuestionCard({ index, q, solution }: { index: number; q: WrittenQuestio
         ))}
         <span className={chip}>বইয়ের পৃষ্ঠা {q.page}</span>
       </div>
-      <div className="text-sm sm:text-base">
+      <div className="text-[15px] font-medium leading-relaxed text-foreground sm:text-base">
         <WrittenMarkdown text={q.question} />
       </div>
       {solution && (
