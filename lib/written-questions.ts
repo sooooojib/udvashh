@@ -24,7 +24,7 @@ export type WrittenClassQuestions = { classTitle: string; questions: WrittenQues
 // The upload script cannot clear this cache. Change UPLOADED and publish after an upload
 // to show it at once; otherwise it shows within a day.
 const DAY = 60 * 60 * 24;
-const UPLOADED = "2026-12-18a";
+const UPLOADED = "2026-12-18b";
 
 const fromNeon = unstable_cache(
   async (slug: string): Promise<WrittenClassQuestions | null> => {

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronUp, FileText, X } from "lucide-react";
+import { FileText, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { WrittenClassQuestions, WrittenQuestion } from "@/lib/written-questions";
 import { WrittenMarkdown } from "./written-markdown";
@@ -12,7 +12,7 @@ const tagChip =
 const plainChip =
   "inline-flex items-center whitespace-nowrap rounded-md border border-border/40 bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground dark:border-[#1F2C34] dark:bg-black/40 dark:text-[#9AA7AE]";
 
-function Question({ q, open, toggle }: { q: WrittenQuestion; open: boolean; toggle: () => void }) {
+function Question({ q }: { q: WrittenQuestion }) {
   return (
     <article className="rounded-2xl border border-border/60 bg-card p-4 sm:p-5 dark:border-[#1F2C34] dark:bg-[#111820]">
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
@@ -23,9 +23,13 @@ function Question({ q, open, toggle }: { q: WrittenQuestion; open: boolean; togg
           </span>
         ))}
         <span className={plainChip}>বইয়ের পৃষ্ঠা {q.page}</span>
-        {q.section && <span className={cn(plainChip, "max-w-full truncate")}>{q.section}</span>}
+        {q.section && (
+          <span title={q.section} className={cn(plainChip, "max-w-[18rem] truncate")}>
+            {q.section}
+          </span>
+        )}
       </div>
-      <div className={cn("relative text-sm sm:text-base", !open && "max-h-56 overflow-hidden")}>
+      <div className="space-y-2 text-sm sm:text-base">
         {q.parts.map((p, i) => (
           <div key={i} className="space-y-1">
             {p.heading && (
@@ -36,25 +40,12 @@ function Question({ q, open, toggle }: { q: WrittenQuestion; open: boolean; togg
             {p.markdown && <WrittenMarkdown text={p.markdown} />}
           </div>
         ))}
-        {!open && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-card to-transparent dark:from-[#111820]" />
-        )}
       </div>
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        className="mt-3 inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#881337] hover:bg-[#FFF1F2] dark:text-[#FDA4AF] dark:hover:bg-[#881337]/20"
-      >
-        {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-        {open ? "Show less" : "Show all"}
-      </button>
     </article>
   );
 }
 
 export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQuestions; onClose: () => void }) {
-  const [open, setOpen] = React.useState<Record<number, boolean>>({});
   const body = React.useRef<HTMLDivElement>(null);
   const close = React.useRef(onClose);
   React.useEffect(() => {
@@ -80,8 +71,6 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
 
   const inClass = data.questions.filter((q) => !q.extra);
   const extra = data.questions.filter((q) => q.extra);
-  const allOpen = data.questions.every((q) => open[q.id]);
-  const toggle = (id: number) => setOpen((prev) => ({ ...prev, [id]: !prev[id] }));
 
   return createPortal(
     <div
@@ -103,13 +92,6 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
               <span className={plainChip}>{data.questions.length} Qs</span>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setOpen(allOpen ? {} : Object.fromEntries(data.questions.map((q) => [q.id, true])))}
-                className="rounded-xl border border-border/60 px-2.5 py-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:border-[#881337]/30 hover:bg-[#FFF1F2] hover:text-[#881337] dark:border-[#1F2C34] dark:hover:bg-[#881337]/20 dark:hover:text-[#FDA4AF]"
-              >
-                {allOpen ? "Shorten all" : "Open all"}
-              </button>
               <button
                 type="button"
                 onClick={onClose}
@@ -134,7 +116,7 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
               something looks wrong, check the printed page shown on the question.
             </p>
             {inClass.map((q) => (
-              <Question key={q.id} q={q} open={!!open[q.id]} toggle={() => toggle(q.id)} />
+              <Question key={q.id} q={q} />
             ))}
             {extra.length > 0 && (
               <>
@@ -143,7 +125,7 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
                   Written questions of this subject that no class topic covers, such as essays, letters and translations.
                 </p>
                 {extra.map((q) => (
-                  <Question key={q.id} q={q} open={!!open[q.id]} toggle={() => toggle(q.id)} />
+                  <Question key={q.id} q={q} />
                 ))}
               </>
             )}
