@@ -9,7 +9,7 @@ import { LatexRenderer } from "@/components/exams/latex-renderer";
 const clean = (s: string) =>
   s
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/?(sup|sub|b|i|u|span|p|div|strong|em)[^>]*>/gi, "");
+    .replace(/<\/?(sup|sub|b|i|span|p|div|strong|em)[^>]*>/gi, "");
 
 // Maths stays whole; only the text around it is decorated
 const MATH = /(\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$(?!\$)[^$\n]+?\$)/;
@@ -63,6 +63,23 @@ function Plain({ text }: { text: string }) {
   );
 }
 
+// The book underlines the words a question asks about
+function Underlined({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/<u>([\s\S]*?)<\/u>/g).map((piece, i) =>
+        i % 2 ? (
+          <u key={i} className="decoration-[#BE123C]/60 underline-offset-4">
+            <Plain text={piece} />
+          </u>
+        ) : piece ? (
+          <Plain key={i} text={piece} />
+        ) : null
+      )}
+    </>
+  );
+}
+
 function Inline({ text }: { text: string }) {
   const pieces = clean(text).split(/\*\*(.+?)\*\*/g);
   return (
@@ -71,10 +88,10 @@ function Inline({ text }: { text: string }) {
         piece ? (
           i % 2 ? (
             <strong key={i} className="font-semibold text-foreground">
-              <Plain text={piece} />
+              <Underlined text={piece} />
             </strong>
           ) : (
-            <Plain key={i} text={piece} />
+            <Underlined key={i} text={piece} />
           )
         ) : null
       )}

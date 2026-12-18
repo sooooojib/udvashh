@@ -16,6 +16,8 @@ export type WrittenQuestion = {
   question: string;
   /** Empty when the book gives no solution */
   solution: string;
+  /** Multi-part questions: the part before the sub-questions, shown above the solution */
+  intro?: string;
   /** Fits no class topic; shown under the subject's last class */
   extra?: boolean;
   /** Set when the subject is sorted by hand */
@@ -35,7 +37,7 @@ export type WrittenClassQuestions = {
 // The upload script cannot clear this cache. Change UPLOADED and publish after an upload
 // to show it at once; otherwise it shows within a day.
 const DAY = 60 * 60 * 24;
-const UPLOADED = "2026-12-18f";
+const UPLOADED = "2026-12-18g";
 
 const fromNeon = unstable_cache(
   async (slug: string): Promise<WrittenClassQuestions | null> => {
