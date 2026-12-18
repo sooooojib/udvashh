@@ -13,6 +13,7 @@ export function FigureCropper({ items: initial }: { items: CropItem[] }) {
   const [items, setItems] = useState(initial);
   const [filter, setFilter] = useState("");
   const [onlyHand, setOnlyHand] = useState(false);
+  const [onlyTodo, setOnlyTodo] = useState(false);
   const [selected, setSelected] = useState<string | null>(initial[0]?.name ?? null);
   const [box, setBox] = useState<Crop | null>(initial[0]?.crop ?? null);
   const [status, setStatus] = useState("");
@@ -26,9 +27,10 @@ export function FigureCropper({ items: initial }: { items: CropItem[] }) {
     return items.filter(
       (i) =>
         (!onlyHand || i.hand) &&
+        (!onlyTodo || i.todo) &&
         (!f || String(i.page) === f || i.questions.some((q) => String(q) === f) || i.name.includes(f)),
     );
-  }, [items, filter, onlyHand]);
+  }, [items, filter, onlyHand, onlyTodo]);
 
   function pick(i: CropItem) {
     setSelected(i.name);
@@ -99,9 +101,9 @@ export function FigureCropper({ items: initial }: { items: CropItem[] }) {
       setStatus("Could not save");
       return;
     }
-    setItems((all) => all.map((i) => (i.name === item.name ? { ...i, crop: box, hand: true } : i)));
+    setItems((all) => all.map((i) => (i.name === item.name ? { ...i, crop: box, hand: true, todo: false } : i)));
     setVersion((v) => v + 1);
-    setStatus("Saved");
+    setStatus(item.todo ? "Saved. Rebuild the pictures (run.sh) to add it to its questions." : "Saved");
   }
 
   const pct = (v: number) => `${v / 10}%`;
@@ -119,6 +121,10 @@ export function FigureCropper({ items: initial }: { items: CropItem[] }) {
           <input type="checkbox" checked={onlyHand} onChange={(e) => setOnlyHand(e.target.checked)} />
           Only ones set by hand
         </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={onlyTodo} onChange={(e) => setOnlyTodo(e.target.checked)} />
+          Only ones that need a crop ({items.filter((i) => i.todo).length})
+        </label>
         <p className="text-xs text-muted-foreground">{shown.length} pictures</p>
         <ul className="flex-1 overflow-y-auto rounded-lg border border-border">
           {shown.map((i) => (
@@ -130,7 +136,7 @@ export function FigureCropper({ items: initial }: { items: CropItem[] }) {
                 }`}
               >
                 <span className="block">
-                  Page {i.page} · {i.name.replace(".png", "")} {i.hand && <span className="text-teal-600">· by hand</span>}
+                  Page {i.page} · {i.name.replace(".png", "")} {i.todo ? <span className="text-red-600">· needs a crop</span> : i.hand && <span className="text-teal-600">· by hand</span>}
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">
                   Q {i.questions.join(", ")} · {i.desc}
@@ -172,12 +178,18 @@ export function FigureCropper({ items: initial }: { items: CropItem[] }) {
             </div>
             <div className="flex flex-col gap-2">
               <p className="text-sm font-medium">Saved picture</p>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/api/figure-crop?pic=${item.name}&v=${version}`}
-                alt={item.desc}
-                className="w-full border border-border bg-white"
-              />
+              {item.todo ? (
+                <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+                  Not cropped yet. The questions show only the text until you draw a box and save.
+                </p>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`/api/figure-crop?pic=${item.name}&v=${version}`}
+                  alt={item.desc}
+                  className="w-full border border-border bg-white"
+                />
+              )}
               <p className="text-xs text-muted-foreground">{item.desc}</p>
             </div>
           </div>

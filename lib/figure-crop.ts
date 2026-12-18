@@ -26,6 +26,8 @@ export interface CropItem {
   desc: string;
   crop: Crop;
   hand: boolean;
+  /** No box was found: draw one; the questions show it once it is saved and the pictures are rebuilt */
+  todo: boolean;
   questions: number[];
 }
 
@@ -48,13 +50,14 @@ async function readJson<T>(file: string, fallback: T): Promise<T> {
   }
 }
 
-type IndexEntry = { page: number; desc: string; crop?: Crop; hand?: boolean };
+type IndexEntry = { page: number; desc: string; crop?: Crop; hand?: boolean; todo?: boolean };
 
 /** Every picture the written questions show, with the questions that show it */
 export async function listCropItems(): Promise<CropItem[]> {
   const index = await readJson<Record<string, IndexEntry>>(path.join(FIGURES, "index.json"), {});
   const groups = await readJson<Record<string, IndexEntry>>(path.join(FIGURES, "groups.json"), {});
   const used = new Map<string, Set<number>>();
+  const texts: [number, string][] = [];
   for (const file of await fs.readdir(QUESTIONS)) {
     if (!file.endsWith(".json")) continue;
     const data = await readJson<{ questions: { id: number; question: string; solution: string; intro?: string }[] }>(
@@ -62,13 +65,20 @@ export async function listCropItems(): Promise<CropItem[]> {
       { questions: [] },
     );
     for (const q of data.questions) {
-      for (const m of `${q.question}\n${q.solution}\n${q.intro ?? ""}`.matchAll(/\(fig:([^)]+)\)/g)) {
+      const text = `${q.question}\n${q.solution}\n${q.intro ?? ""}`;
+      texts.push([q.id, text]);
+      for (const m of text.matchAll(/\(fig:([^)]+)\)/g)) {
         if (!used.has(m[1])) used.set(m[1], new Set());
         used.get(m[1])!.add(q.id);
       }
     }
   }
   const all = { ...index, ...groups };
+  // Not cropped yet: found by its description, still in the questions as text
+  for (const [name, entry] of Object.entries(index)) {
+    if (!entry.todo) continue;
+    used.set(name, new Set(texts.filter(([, t]) => t.includes(entry.desc)).map(([id]) => id)));
+  }
   return [...used.entries()]
     .filter(([name]) => all[name]?.crop)
     .map(([name, ids]) => ({
@@ -77,6 +87,7 @@ export async function listCropItems(): Promise<CropItem[]> {
       desc: all[name].desc,
       crop: all[name].crop!,
       hand: Boolean(all[name].hand),
+      todo: Boolean(all[name].todo),
       questions: [...ids].sort((a, b) => a - b),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
