@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { ArrowRight, FileText } from "lucide-react";
 import type { WrittenClassQuestions } from "@/lib/written-questions";
 import type { FigureCrop } from "@/lib/written-figure-crop";
+import type { FigureLayout } from "@/lib/written-figures";
 import { FigureCropsContext } from "./book-figure";
 
 const WrittenQuestionsModal = dynamic(() => import("./written-questions-modal").then((m) => m.WrittenQuestionsModal), {
@@ -15,17 +16,21 @@ const WrittenQuestionsModal = dynamic(() => import("./written-questions-modal").
 export function WrittenQuestionsCard({
   data,
   crops: savedCrops = {},
+  layouts: savedLayouts = {},
   canCrop = false,
 }: {
   data: WrittenClassQuestions;
   /** Picture crops set on the site */
   crops?: Record<string, FigureCrop>;
+  /** Picture sizes and line moves set on the site */
+  layouts?: Record<string, FigureLayout>;
   /** The site owner may crop pictures */
   canCrop?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
   // Kept here, so a crop saved in the window stays when it is closed and opened again
   const [crops, setCrops] = React.useState(savedCrops);
+  const [layouts, setLayouts] = React.useState(savedLayouts);
   const figureCrops = React.useMemo(
     () => ({
       crops,
@@ -37,8 +42,10 @@ export function WrittenQuestionsCard({
           else delete next[name];
           return next;
         }),
+      layouts,
+      setLayout: (name: string, layout: FigureLayout) => setLayouts((all) => ({ ...all, [name]: layout })),
     }),
-    [crops, canCrop]
+    [crops, layouts, canCrop]
   );
   const button = React.useRef<HTMLButtonElement>(null);
   const extra = data.questions.filter((q) => q.extra).length;

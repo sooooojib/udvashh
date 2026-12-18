@@ -12,6 +12,7 @@ import {
   type TopicTrend,
 } from "@/lib/bcs-trend";
 import { LatexRenderer } from "@/components/exams/latex-renderer";
+import { FullScreen } from "./book-figure";
 import { cn } from "@/lib/utils";
 
 // The same setting as the exam window, so both open the way the user left them
@@ -550,8 +551,17 @@ function MathText({ text }: { text: string }) {
 
 /** Always on white: the drawings are black lines. `shown` is the width on screen. */
 function BcsPicture({ name, alt, width, height, shown }: { name: string; alt: string; width: number; height: number; shown: number }) {
+  const [full, setFull] = React.useState(false);
   return (
-    <div className="mx-auto w-fit max-w-full rounded-xl border border-border/60 bg-white p-3 sm:p-4 dark:border-[#1F2C34]">
+    <div
+      role="button"
+      tabIndex={0}
+      title="View full screen"
+      onClick={() => setFull(true)}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setFull(true))}
+      className="mx-auto w-fit max-w-full cursor-zoom-in rounded-xl border border-border/60 bg-white p-3 sm:p-4 dark:border-[#1F2C34]"
+    >
+      {full && createPortal(<FullScreen src={`/api/bcs-image/${name}.png`} alt={alt} onClose={() => setFull(false)} />, document.body)}
       {/* eslint-disable-next-line @next/next/no-img-element -- needs the login cookie, so it cannot go through the image optimizer */}
       <img
         src={`/api/bcs-image/${name}.png`}
@@ -645,7 +655,7 @@ function QuestionCard({
 
       {question.image && (
         // Small ones are shown larger than they are
-        <BcsPicture name={`${question.bcs}-${question.number}`} {...question.image} shown={Math.min(600, question.image.width * 1.5)} />
+        <BcsPicture name={`${question.bcs}-${question.number}`} {...question.image} shown={Math.min(460, question.image.width * 1.5)} />
       )}
 
       {question.unscored && view !== "solution" && (

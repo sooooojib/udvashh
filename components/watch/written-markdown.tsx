@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { LatexRenderer } from "@/components/exams/latex-renderer";
-import { BookFigure } from "./book-figure";
+import { BookFigure, FigureCropsContext } from "./book-figure";
+import type { FigureLayout } from "@/lib/written-figures";
 import { fixMathLine } from "@/lib/fix-math";
 
 // Marks ("1×5=5") are printed only in questions: in a solution the same shape is a working
@@ -187,8 +188,49 @@ function joinBlocks(text: string): string {
 }
 
 /** marks={false} for solutions: no "Marks" badges there */
+/**
+ * Pictures the owner moved on the site: each move steps over one line of text. The picture is taken out of its
+ * line and becomes a line of its own. A table counts as one line, so a picture never lands inside it.
+ */
+function moveFigures(text: string, layouts: Record<string, FigureLayout>) {
+  const moved = Object.entries(layouts).filter(([name, l]) => l.shift && text.includes(`(fig:${name})`));
+  if (!moved.length) return text;
+  const lines = text.split("\n");
+  const isRow = (i: number) => lines[i]?.trim().startsWith("|");
+  for (const [name, { shift = 0 }] of moved) {
+    const at = lines.findIndex((l) => l.includes(`(fig:${name})`));
+    const token = lines[at].match(new RegExp(String.raw`!\[[^\]]*\]\(fig:${name.replace(/[.]/g, "\\.")}\)`))?.[0];
+    if (!token) continue;
+    const rest = lines[at].replace(token, "");
+    let p = at + 1; // where the picture goes: before lines[p]
+    if (rest.trim()) lines[at] = rest.trimEnd();
+    else {
+      lines.splice(at, 1);
+      p = at;
+    }
+    for (let n = 0; n < Math.abs(shift); n++) {
+      if (shift > 0) {
+        let j = p;
+        while (j < lines.length && !lines[j].trim()) j++;
+        if (j >= lines.length) break;
+        while (isRow(j + 1) && isRow(j)) j++;
+        p = j + 1;
+      } else {
+        let j = p - 1;
+        while (j >= 0 && !lines[j].trim()) j--;
+        if (j < 0) break;
+        while (isRow(j - 1) && isRow(j)) j--;
+        p = j;
+      }
+    }
+    lines.splice(p, 0, token);
+  }
+  return lines.join("\n");
+}
+
 export function WrittenMarkdown({ text, marks = true }: { text: string; marks?: boolean }) {
-  const lines = joinBlocks(clean(text)).split("\n");
+  const { layouts } = React.useContext(FigureCropsContext);
+  const lines = moveFigures(joinBlocks(clean(text)), layouts).split("\n");
   const out: React.ReactNode[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];

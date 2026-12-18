@@ -2,59 +2,213 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { Crop as CropIcon } from "lucide-react";
+import { ChevronDown, ChevronUp, Crop as CropIcon, Maximize2, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CropBoxEditor } from "@/components/figure-crop/crop-box-editor";
 import { cropStyles, WHOLE, type FigureCrop } from "@/lib/written-figure-crop";
+import type { FigureLayout } from "@/lib/written-figures";
 
 type FigureCrops = {
   /** Crops the owner set on the site, by picture name: a box on the picture */
   crops: Record<string, FigureCrop>;
-  /** The site owner: may crop pictures and remove crops */
+  /** The site owner: may crop, resize and move pictures */
   canCrop: boolean;
   setCrop: (name: string, crop: FigureCrop | null) => void;
+  /** Sizes and line moves the owner set on the site, by picture name */
+  layouts: Record<string, FigureLayout>;
+  setLayout: (name: string, layout: FigureLayout) => void;
 };
 
-export const FigureCropsContext = React.createContext<FigureCrops>({ crops: {}, canCrop: false, setCrop: () => {} });
+export const FigureCropsContext = React.createContext<FigureCrops>({
+  crops: {},
+  canCrop: false,
+  setCrop: () => {},
+  layouts: {},
+  setLayout: () => {},
+});
 
 const FRAME = "mx-auto my-2 block rounded-lg border border-border/60 bg-white p-1 dark:border-[#1F2C34]";
+/** The standard size of a picture, unless the owner resized it */
+const STANDARD_WIDTH = 460;
+const STANDARD_HEIGHT = 340;
+const MENU_ITEM =
+  "flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted";
+
+async function saveLayout(name: string, layout: FigureLayout) {
+  const res = await fetch("/api/written-figure-layout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, width: layout.width ?? null, shift: layout.shift ?? 0 }),
+  });
+  const d = (await res.json()) as { ok: boolean; layout?: FigureLayout };
+  if (!res.ok || !d.ok || !d.layout) throw new Error();
+  return d.layout;
+}
 
 /**
- * A picture cut from the written book; when the owner cropped it on the site, only that part shows.
+ * A picture cut from the written book, at a standard size; when the owner cropped it on the site, only that part shows.
+ * A click opens it full screen. The owner gets a menu instead (move a line up or down, full screen, crop, reset size)
+ * and a corner to drag for another size.
  * Rendered inside text paragraphs, so it uses only inline elements (spans).
  */
 export function BookFigure({ name, alt }: { name: string; alt: string }) {
-  const { crops, canCrop } = React.useContext(FigureCropsContext);
+  const { crops, canCrop, layouts, setLayout } = React.useContext(FigureCropsContext);
   const [editing, setEditing] = React.useState(false);
+  const [full, setFull] = React.useState(false);
+  const [menu, setMenu] = React.useState(false);
+  const [live, setLive] = React.useState<number | null>(null);
+  const [error, setError] = React.useState("");
+  const box = React.useRef<HTMLSpanElement>(null);
   const crop = crops[name];
+  const layout = layouts[name] ?? {};
+  const width = live ?? layout.width;
   const src = `/api/written-image/${name}`;
 
+  React.useEffect(() => {
+    if (!menu) return;
+    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setMenu(false);
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [menu]);
+
+  async function change(next: FigureLayout) {
+    const before = layout;
+    setLayout(name, next); // shows at once; put back if saving fails
+    setError("");
+    try {
+      setLayout(name, await saveLayout(name, next));
+    } catch {
+      setLayout(name, before);
+      setError("Could not save. Try again.");
+    }
+  }
+
+  // Drag the corner: the new width is saved when the mouse is let go
+  function startResize(e: React.PointerEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    const start = box.current?.getBoundingClientRect().width ?? STANDARD_WIDTH;
+    const room = box.current?.parentElement?.getBoundingClientRect().width ?? 1200;
+    const x0 = e.clientX;
+    let w = Math.round(start);
+    const move = (ev: PointerEvent) => {
+      w = Math.round(Math.max(80, Math.min(room, start + ev.clientX - x0)));
+      setLive(w);
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      document.body.style.userSelect = "";
+      setLive(null);
+      change({ ...layout, width: w });
+    };
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+  }
+
   const picture = crop ? (
-    <CroppedPicture src={src} alt={alt} crop={crop} />
+    <CroppedPicture src={src} alt={alt} crop={crop} width={width} />
   ) : (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={alt} loading="lazy" className={`${FRAME} h-auto max-w-full`} />
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      className={`${FRAME} h-auto max-w-full`}
+      style={width ? { width: `${width}px` } : { maxWidth: `min(100%, ${STANDARD_WIDTH}px)`, maxHeight: STANDARD_HEIGHT, width: "auto" }}
+    />
   );
 
-  if (!canCrop) return picture;
   return (
-    <span className="group relative mx-auto block w-fit max-w-full">
-      {picture}
-      <button
-        type="button"
-        onClick={() => setEditing(true)}
-        className="absolute right-2 top-4 inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-1 text-xs font-medium text-white opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+    <span ref={box} className="group relative mx-auto block w-fit max-w-full">
+      <span
+        role="button"
+        tabIndex={0}
+        title={canCrop ? "Picture options" : "View full screen"}
+        className={canCrop ? "block cursor-pointer" : "block cursor-zoom-in"}
+        onClick={() => (canCrop ? setMenu((m) => !m) : setFull(true))}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), canCrop ? setMenu((m) => !m) : setFull(true))}
       >
-        <CropIcon className="h-3.5 w-3.5" aria-hidden />
-        Crop
-      </button>
+        {picture}
+      </span>
+      {canCrop && (
+        <span
+          aria-hidden
+          onPointerDown={startResize}
+          title="Drag to resize"
+          className="absolute bottom-3 right-1 h-4 w-4 cursor-se-resize rounded-sm border-b-2 border-r-2 border-[#881337]/60 opacity-60 group-hover:opacity-100"
+        />
+      )}
+      {menu && canCrop && (
+        <span className="absolute left-2 top-3 z-40 flex min-w-[190px] flex-col gap-0.5 rounded-2xl border border-border/80 bg-white/95 p-1.5 shadow-2xl backdrop-blur-xl dark:bg-[#111820]/95">
+          <span className="mb-0.5 border-b border-border/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            Picture options
+          </span>
+          <button type="button" className={MENU_ITEM} onClick={() => (setMenu(false), change({ ...layout, shift: (layout.shift ?? 0) - 1 }))}>
+            <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" /> Move up one line
+          </button>
+          <button type="button" className={MENU_ITEM} onClick={() => (setMenu(false), change({ ...layout, shift: (layout.shift ?? 0) + 1 }))}>
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /> Move down one line
+          </button>
+          <span className="my-0.5 h-px bg-border/40" />
+          <button type="button" className={MENU_ITEM} onClick={() => (setMenu(false), setFull(true))}>
+            <Maximize2 className="h-3.5 w-3.5 text-muted-foreground" /> View full screen
+          </button>
+          <button type="button" className={MENU_ITEM} onClick={() => (setMenu(false), setEditing(true))}>
+            <CropIcon className="h-3.5 w-3.5 text-muted-foreground" /> Crop
+          </button>
+          {(layout.width || layout.shift) && (
+            <button type="button" className={MENU_ITEM} onClick={() => (setMenu(false), change({}))}>
+              <RotateCcw className="h-3.5 w-3.5 text-amber-600" /> Reset size and place
+            </button>
+          )}
+        </span>
+      )}
+      {error && <span className="block text-center text-xs font-medium text-rose-600">{error}</span>}
       {editing && createPortal(<CropDialog name={name} alt={alt} src={src} onClose={() => setEditing(false)} />, document.body)}
+      {full && createPortal(<FullScreen src={src} alt={alt} crop={crop} onClose={() => setFull(false)} />, document.body)}
     </span>
   );
 }
 
+/** The picture as large as the screen allows. Click anywhere or press Escape to close. */
+export function FullScreen({ src, alt, crop, onClose }: { src: string; alt: string; crop?: FigureCrop; onClose: () => void }) {
+  // The questions window behind listens for Escape: this takes the keys first
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      e.stopPropagation();
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={alt || "Picture"}
+      className="fixed inset-0 z-[1000000] flex cursor-zoom-out items-center justify-center overflow-auto bg-black/80 p-3 sm:p-8"
+      onClick={(e) => {
+        e.stopPropagation(); // the picture behind opens this on click: the click must not reach it
+        onClose();
+      }}
+    >
+      {crop ? (
+        <CroppedPicture src={src} alt={alt} crop={crop} width={Math.min(window.innerWidth * 0.92, 1400)} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={alt} className="max-h-[92vh] max-w-[95vw] rounded-lg bg-white p-2" />
+      )}
+      <button type="button" aria-label="Close" className="fixed right-4 top-4 rounded-full bg-white/90 p-2 text-black">
+        <X className="h-5 w-5" />
+      </button>
+    </div>
+  );
+}
+
 /** Only the crop of the picture: a frame of the crop's shape with the picture moved inside it */
-function CroppedPicture({ src, alt, crop }: { src: string; alt: string; crop: FigureCrop }) {
+function CroppedPicture({ src, alt, crop, width: shown }: { src: string; alt: string; crop: FigureCrop; width?: number }) {
   const img = React.useRef<HTMLImageElement>(null);
   const [size, setSize] = React.useState<{ width: number; height: number } | null>(null);
   const measure = React.useCallback(() => {
@@ -73,10 +227,13 @@ function CroppedPicture({ src, alt, crop }: { src: string; alt: string; crop: Fi
     );
   }
   const { width, frame, inner } = cropStyles(crop, size);
-  // A width in pixels, never wider than the space (max-width). Not "min(100%, ...)": the Crop button's
-  // wrapper is as wide as its content, and a % width inside it would shrink the picture to nothing.
+  // A width in pixels, never wider than the space (max-width). Not "min(100%, ...)": the wrapper is as wide
+  // as its content, and a % width inside it would shrink the picture to nothing.
+  // Standard size: no wider than STANDARD_WIDTH, and no taller than STANDARD_HEIGHT.
+  const height = ((crop[2] - crop[0]) / 1000) * size.height; // the crop's own height in pixels
+  const standard = Math.min(width, STANDARD_WIDTH, (STANDARD_HEIGHT * width) / Math.max(1, height));
   return (
-    <span className={FRAME} style={{ width: `${width + 10}px`, maxWidth: "100%" }}>
+    <span className={FRAME} style={{ width: `${Math.round(shown ?? standard) + 10}px`, maxWidth: "100%" }}>
       <span role="img" aria-label={alt} className="block" style={frame}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt="" style={inner} />

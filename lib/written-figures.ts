@@ -48,3 +48,40 @@ export async function removeFigureCrop(name: string): Promise<void> {
   if (!WRITTEN_IMAGE_NAME.test(name)) throw new Error("Bad picture name");
   await sql`DELETE FROM written_figure_crops WHERE name = ${name}`;
 }
+
+/** How the owner set a picture on the site: its width in pixels (none: the standard size) and how many lines it was moved (+ down, - up). */
+export type FigureLayout = { width?: number; shift?: number };
+
+/** Every picture size and line move set on the site. Not cached: a change shows at once. */
+export async function getFigureLayouts(): Promise<Record<string, FigureLayout>> {
+  try {
+    const rows = await sql`SELECT name, width, shift FROM written_figure_layout`;
+    const out: Record<string, FigureLayout> = {};
+    for (const r of rows) {
+      const layout: FigureLayout = {};
+      if (typeof r.width === "number" && r.width > 0) layout.width = r.width;
+      if (typeof r.shift === "number" && r.shift !== 0) layout.shift = r.shift;
+      if (layout.width || layout.shift) out[r.name as string] = layout;
+    }
+    return out;
+  } catch (error) {
+    console.error("Could not read picture sizes:", error);
+    return {};
+  }
+}
+
+/** Save a picture's width (null: back to the standard size) and line move. */
+export async function saveFigureLayout(name: string, width: unknown, shift: unknown): Promise<FigureLayout> {
+  if (!WRITTEN_IMAGE_NAME.test(name)) throw new Error("Bad picture name");
+  const w = width === null || width === undefined ? null : Number(width);
+  const s = Number(shift ?? 0);
+  if (w !== null && (!Number.isInteger(w) || w < 60 || w > 1400)) throw new Error("Bad width");
+  if (!Number.isInteger(s) || Math.abs(s) > 200) throw new Error("Bad move");
+  if (w === null && s === 0) {
+    await sql`DELETE FROM written_figure_layout WHERE name = ${name}`;
+    return {};
+  }
+  await sql`INSERT INTO written_figure_layout (name, width, shift) VALUES (${name}, ${w}, ${s})
+            ON CONFLICT (name) DO UPDATE SET width = EXCLUDED.width, shift = EXCLUDED.shift, updated_at = NOW()`;
+  return { ...(w ? { width: w } : {}), ...(s ? { shift: s } : {}) };
+}
