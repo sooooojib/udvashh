@@ -31,7 +31,8 @@ export interface BcsClassQuestions {
   questions: BcsQuestion[];
 }
 
-export type Importance = "High" | "Medium" | "Low";
+/** "None": the topic came in none of the counted exams (only older or special ones) */
+export type Importance = "High" | "Medium" | "Low" | "None";
 
 export interface TopicTrend {
   id: string;
@@ -49,8 +50,9 @@ export interface TopicTrend {
   pattern: string;
 }
 
-/** High: at least half of the exams. Medium: at least a quarter. Low: fewer. */
+/** High: at least half of the exams. Medium: at least a quarter. Low: fewer, but not never. None: never. */
 export function rateImportance(cameIn: number, exams: number): Importance {
+  if (cameIn === 0) return "None";
   if (cameIn * 2 >= exams) return "High";
   return cameIn * 4 >= exams ? "Medium" : "Low";
 }

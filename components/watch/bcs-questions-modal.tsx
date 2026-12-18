@@ -37,12 +37,14 @@ const IMPORTANCE_STYLE: Record<Importance, string> = {
   High: "text-[#BE123C] dark:text-[#FDA4AF]",
   Medium: "text-amber-700 dark:text-amber-400",
   Low: "text-sky-700 dark:text-sky-400",
+  None: "text-muted-foreground",
 };
 
 const DOT_STYLE: Record<Importance, string> = {
   High: "bg-[#BE123C] dark:bg-[#FB7185]",
   Medium: "bg-amber-500 dark:bg-amber-400",
   Low: "bg-sky-500 dark:bg-sky-400",
+  None: "bg-foreground/25",
 };
 
 /** A number in the Topics table. Darker when the exam had two or more questions. */
@@ -59,6 +61,8 @@ const COUNT_STYLE: Record<Importance, { one: string; more: string }> = {
     one: "bg-sky-500/10 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300",
     more: "bg-sky-700 text-white",
   },
+  // Never used for a number: a "None" topic has no questions in these exams
+  None: { one: "", more: "" },
 };
 
 /** The line under the chosen topic has the colour of its importance, like its dot. */
@@ -67,6 +71,7 @@ const LINE_STYLE: Record<Importance | "All", string> = {
   High: "border-[#BE123C] dark:border-[#FB7185]",
   Medium: "border-amber-500 dark:border-amber-400",
   Low: "border-sky-500 dark:border-sky-400",
+  None: "border-foreground/40",
 };
 
 const keyOf = (q: BcsQuestion) => `${q.bcs}:${q.number}`;
@@ -298,7 +303,7 @@ export function BcsQuestionsModal({ data, answers, setAnswers, checked, setCheck
                   key={t.id ?? "all"}
                   type="button"
                   aria-pressed={chosen}
-                  title={t.importance && `${t.importance} importance`}
+                  title={t.importance && (t.importance === "None" ? "Not in the counted exams" : `${t.importance} importance`)}
                   onClick={() => chooseTopic(t.id)}
                   className={cn(
                     "flex min-h-[46px] shrink-0 cursor-pointer items-center gap-2 border-b-2 pt-0.5 text-sm transition-colors",
@@ -311,7 +316,7 @@ export function BcsQuestionsModal({ data, answers, setAnswers, checked, setCheck
                   {t.name}
                   <span className="text-xs font-normal tabular-nums text-muted-foreground">
                     {t.id ? data.questions.filter((q) => q.topic === t.id).length : data.questions.length}
-                    <span className="sr-only"> questions{t.importance && `, ${t.importance} importance`}</span>
+                    <span className="sr-only"> questions{t.importance && (t.importance === "None" ? ", not in the counted exams" : `, ${t.importance} importance`)}</span>
                   </span>
                 </button>
               );
@@ -414,7 +419,12 @@ function TopicsTable({
   ).length;
   const noTrend = trends.every((t) => !t.pattern.startsWith("Coming"));
   const row = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 md:grid-cols-[minmax(0,1fr)_25rem_5.5rem]";
-  const perExamTotal = exams.map((_, i) => trends.reduce((sum, t) => sum + t.perExam[i], 0));
+  // Same rule as the sentence above: "Not in class" topics are shown, but not added up
+  const hasExtra = trends.some((t) => t.id.startsWith("extra-"));
+  const perExamTotal = exams.map((_, i) =>
+    trends.reduce((sum, t) => sum + (t.id.startsWith("extra-") ? 0 : t.perExam[i]), 0)
+  );
+  const hasNone = trends.some((t) => t.importance === "None");
   const marks = "col-span-2 grid grid-cols-12 tabular-nums md:col-span-1 md:col-start-2 md:row-start-1";
 
   return (
@@ -489,7 +499,7 @@ function TopicsTable({
           ))}
         </ul>
         <div aria-hidden="true" className={cn(row, "gap-y-2 pt-3 text-sm")}>
-          <span className="font-semibold">All topics</span>
+          <span className="font-semibold">{hasExtra ? "All class topics" : "All topics"}</span>
           <span className={cn(marks, "row-start-2 text-center font-bold")}>
             {perExamTotal.map((count, i) => (
               <span key={exams[i]} className={cn(count === 0 && "font-normal text-foreground/25")}>
@@ -504,6 +514,13 @@ function TopicsTable({
         <strong className={IMPORTANCE_STYLE.High}>High</strong>: came in at least half of these exams.{" "}
         <strong className={IMPORTANCE_STYLE.Medium}>Medium</strong>: at least a quarter.{" "}
         <strong className={IMPORTANCE_STYLE.Low}>Low</strong>: less often, not never.
+        {hasNone && (
+          <>
+            {" "}
+            <strong className={IMPORTANCE_STYLE.None}>None</strong>: not in these exams, only in older or special ones.
+          </>
+        )}
+        {hasExtra && " “Not in class” topics are not added to the class total."}
         {noTrend && " No topic here is clearly rising or falling."} Past exams cannot tell you what will come next.
       </p>
     </div>
