@@ -18,7 +18,9 @@ const CROP_ONE = path.join(ROOT, "scripts/written-classes/figures/crop_one.py");
 export const PICTURE_NAME = /^p\d{4}-(\d{1,2}|g\d{1,2}-\d{1,2})\.png$/;
 export const SCAN_NAME = /^p\d{4}$/;
 
-export type Crop = [number, number, number, number]; // ymin, xmin, ymax, xmax, 0-1000 of the page
+import type { FigureCrop } from "@/lib/written-figure-crop";
+
+export type Crop = FigureCrop; // ymin, xmin, ymax, xmax, 0-1000 of the page
 
 export interface CropItem {
   name: string;

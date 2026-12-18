@@ -10,3 +10,12 @@ export function canSeeBcsQuestions(email: string | undefined): boolean {
     .filter(Boolean);
   return Boolean(email) && allowed.includes(email!.trim().toLowerCase());
 }
+
+/** The site owner (ADMIN_EMAIL). Only the owner may change shared things such as picture crops. */
+export function isSiteAdmin(email: string | undefined): boolean {
+  const admins = (process.env.ADMIN_EMAIL || "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return Boolean(email) && admins.includes(email!.trim().toLowerCase());
+}

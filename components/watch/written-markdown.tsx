@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { LatexRenderer } from "@/components/exams/latex-renderer";
+import { BookFigure } from "./book-figure";
 
 // The book text uses a small part of markdown: tables, lists, **bold**, a few headings and quotes.
 // Line breaks matter, so every line stays its own line.
@@ -91,14 +92,7 @@ function Inline({ text }: { text: string }) {
       <>
         {parts.map((piece, i) =>
           i % 3 === 2 ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={i}
-              src={`/api/written-image/${piece}`}
-              alt={parts[i - 1].replace(/^চিত্র:\s*/, "")}
-              loading="lazy"
-              className="my-2 block h-auto max-w-full rounded-lg border border-border/60 bg-white p-1 dark:border-[#1F2C34]"
-            />
+            <BookFigure key={i} name={piece} alt={parts[i - 1].replace(/^চিত্র:\s*/, "")} />
           ) : i % 3 === 0 && piece ? (
             <InlineText key={i} text={piece} />
           ) : null

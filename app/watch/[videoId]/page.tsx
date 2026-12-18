@@ -17,9 +17,10 @@ import { INTENSIVE_PLAYLISTS, getIntensivePlaylistName } from "@/lib/youtube/int
 import { SUBJECT_HACKS_PLAYLISTS, getSubjectHacksPlaylistName } from "@/lib/youtube/subject-hacks-playlists";
 import { compareVideos } from "@/lib/utils/format";
 import { getConnectedDailyExam, type ExamItem } from "@/lib/exams";
-import { canSeeBcsQuestions } from "@/lib/bcs-access";
+import { canSeeBcsQuestions, isSiteAdmin } from "@/lib/bcs-access";
 import { getBcsClassQuestions } from "@/lib/bcs-questions";
 import { getWrittenClassQuestions } from "@/lib/written-questions";
+import { getFigureCrops } from "@/lib/written-figures";
 
 interface WatchPageProps {
   params: Promise<{ videoId: string }>;
@@ -78,6 +79,9 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
     canSeeBcsQuestions(session.email) ? getBcsClassQuestions(video.title) : null,
     canSeeBcsQuestions(session.email) ? getWrittenClassQuestions(video.title) : null,
   ]);
+
+  // Picture crops set on the site; not cached, so a saved crop shows at once
+  const figureCrops = writtenQuestions ? await getFigureCrops() : {};
 
   const progress = userProgress.find((p) => p.video_id === video.id);
   const isWatched = progress?.watched === true;
@@ -153,7 +157,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
       />
 
       {bcsQuestions && <BcsQuestionsCard data={bcsQuestions} />}
-      {writtenQuestions && <WrittenQuestionsCard data={writtenQuestions} />}
+      {writtenQuestions && <WrittenQuestionsCard data={writtenQuestions} crops={figureCrops} canCrop={isSiteAdmin(session.email)} />}
 
       <VideoPdfSection
         videoId={video.id}

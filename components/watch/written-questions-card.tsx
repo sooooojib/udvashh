@@ -4,14 +4,42 @@ import * as React from "react";
 import dynamic from "next/dynamic";
 import { ArrowRight, FileText } from "lucide-react";
 import type { WrittenClassQuestions } from "@/lib/written-questions";
+import type { FigureCrop } from "@/lib/written-figure-crop";
+import { FigureCropsContext } from "./book-figure";
 
 const WrittenQuestionsModal = dynamic(() => import("./written-questions-modal").then((m) => m.WrittenQuestionsModal), {
   ssr: false,
 });
 
 /** The small box on the class page. The questions are in the window it opens. */
-export function WrittenQuestionsCard({ data }: { data: WrittenClassQuestions }) {
+export function WrittenQuestionsCard({
+  data,
+  crops: savedCrops = {},
+  canCrop = false,
+}: {
+  data: WrittenClassQuestions;
+  /** Picture crops set on the site */
+  crops?: Record<string, FigureCrop>;
+  /** The site owner may crop pictures */
+  canCrop?: boolean;
+}) {
   const [open, setOpen] = React.useState(false);
+  // Kept here, so a crop saved in the window stays when it is closed and opened again
+  const [crops, setCrops] = React.useState(savedCrops);
+  const figureCrops = React.useMemo(
+    () => ({
+      crops,
+      canCrop,
+      setCrop: (name: string, crop: FigureCrop | null) =>
+        setCrops((all) => {
+          const next = { ...all };
+          if (crop) next[name] = crop;
+          else delete next[name];
+          return next;
+        }),
+    }),
+    [crops, canCrop]
+  );
   const button = React.useRef<HTMLButtonElement>(null);
   const extra = data.questions.filter((q) => q.extra).length;
 
@@ -41,13 +69,15 @@ export function WrittenQuestionsCard({ data }: { data: WrittenClassQuestions }) 
       </div>
 
       {open && (
-        <WrittenQuestionsModal
-          data={data}
-          onClose={() => {
-            setOpen(false);
-            button.current?.focus();
-          }}
-        />
+        <FigureCropsContext.Provider value={figureCrops}>
+          <WrittenQuestionsModal
+            data={data}
+            onClose={() => {
+              setOpen(false);
+              button.current?.focus();
+            }}
+          />
+        </FigureCropsContext.Provider>
       )}
     </>
   );
