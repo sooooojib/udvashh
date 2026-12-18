@@ -73,9 +73,10 @@ function CroppedPicture({ src, alt, crop }: { src: string; alt: string; crop: Fi
     );
   }
   const { width, frame, inner } = cropStyles(crop, size);
-  // a set width (not fit-content): the frame inside is sized in % of it
+  // A width in pixels, never wider than the space (max-width). Not "min(100%, ...)": the Crop button's
+  // wrapper is as wide as its content, and a % width inside it would shrink the picture to nothing.
   return (
-    <span className={FRAME} style={{ width: `min(100%, ${width + 10}px)` }}>
+    <span className={FRAME} style={{ width: `${width + 10}px`, maxWidth: "100%" }}>
       <span role="img" aria-label={alt} className="block" style={frame}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt="" style={inner} />
