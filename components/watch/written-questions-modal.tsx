@@ -48,6 +48,11 @@ function QuestionCard({ index, q, solution }: { index: number; q: WrittenQuestio
       </div>
       {solution && (
         <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm leading-relaxed sm:p-5 sm:text-base dark:bg-emerald-950/20">
+          {q.sharedFrom !== undefined && q.solution && (
+            <p className="mb-3 text-xs font-medium text-muted-foreground">
+              The book prints one answer for this group of similar questions.
+            </p>
+          )}
           {q.solution ? (
             <WrittenMarkdown text={q.solution} />
           ) : (
@@ -61,7 +66,17 @@ function QuestionCard({ index, q, solution }: { index: number; q: WrittenQuestio
 
 export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQuestions; onClose: () => void }) {
   const hasTopics = Boolean(data.exams && data.topics);
-  const forTrends = React.useMemo(() => data.questions.map((q) => ({ bcs: q.exam ?? 0, topic: q.topic ?? "" })), [data]);
+  // The book's topic tables count every exam a topic came in; here a question asked in several exams is one question,
+  // so subjects that have those counts use them. The others count their questions.
+  const forTrends = React.useMemo(
+    () =>
+      data.topics?.some((t) => t.book)
+        ? data.topics.flatMap((t) =>
+            Object.entries(t.book ?? {}).flatMap(([bcs, n]) => Array.from({ length: n }, () => ({ bcs: Number(bcs), topic: t.id })))
+          )
+        : data.questions.map((q) => ({ bcs: q.exam ?? 0, topic: q.topic ?? "" })),
+    [data]
+  );
   const trends = React.useMemo(
     () => (data.exams && data.topics ? getTopicTrends({ exams: data.exams, topics: data.topics, questions: forTrends }) : []),
     [data, forTrends]

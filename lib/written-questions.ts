@@ -24,6 +24,8 @@ export type WrittenQuestion = {
   topic?: string;
   /** The BCS exam it came in, as a number */
   exam?: number | null;
+  /** The book prints one answer for a group of similar questions: the question whose answer this is */
+  sharedFrom?: number;
 };
 
 export type WrittenClassQuestions = {
@@ -31,13 +33,14 @@ export type WrittenClassQuestions = {
   questions: WrittenQuestion[];
   /** Hand-sorted subjects only: the written exams that are counted, oldest first */
   exams?: number[];
-  topics?: { id: string; name: string; hint: string }[];
+  /** `book`: how many questions the book's topic table counts in each exam */
+  topics?: { id: string; name: string; hint: string; book?: Record<string, number> }[];
 };
 
 // The upload script cannot clear this cache. Change UPLOADED and publish after an upload
 // to show it at once; otherwise it shows within a day.
 const DAY = 60 * 60 * 24;
-const UPLOADED = "2026-12-18h";
+const UPLOADED = "2026-12-19a";
 
 const fromNeon = unstable_cache(
   async (slug: string): Promise<WrittenClassQuestions | null> => {
@@ -47,6 +50,31 @@ const fromNeon = unstable_cache(
   ["written-class-questions", UPLOADED],
   { revalidate: DAY, tags: [cacheTags.bcsQuestions] }
 );
+
+const imageFromNeon = unstable_cache(
+  async (name: string): Promise<string | null> => {
+    const rows = await sql`SELECT png_base64 FROM written_question_images WHERE name = ${name}`;
+    return (rows[0]?.png_base64 as string) ?? null;
+  },
+  ["written-question-image", UPLOADED],
+  { revalidate: DAY, tags: [cacheTags.bcsQuestions] }
+);
+
+/** "p0306-1.png" or "p0702-g7-11.png", so a name cannot leave the folder */
+export const WRITTEN_IMAGE_NAME = /^p\d{4}-(?:\d{1,2}|g\d{1,2}-\d{1,2})\.png$/;
+
+/** A picture cut from the written book. Check canSeeBcsQuestions first. */
+export async function getWrittenImage(name: string): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (!WRITTEN_IMAGE_NAME.test(name)) return null;
+  try {
+    const file = await readFile(path.join(process.cwd(), "data", "private", "written-figures", "web", name));
+    return new Uint8Array(file);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+  const base64 = await imageFromNeon(name);
+  return base64 ? new Uint8Array(Buffer.from(base64, "base64")) : null;
+}
 
 /** Past BCS written questions for a class, or null. Check canSeeBcsQuestions first. */
 export async function getWrittenClassQuestions(videoTitle: string): Promise<WrittenClassQuestions | null> {

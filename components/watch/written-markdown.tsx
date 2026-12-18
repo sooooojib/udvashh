@@ -80,7 +80,36 @@ function Underlined({ text }: { text: string }) {
   );
 }
 
+// A picture cut from the book: ![what it shows](fig:p0306-1.png), served only to allowed accounts
+const FIGURE = /!\[([^\]]*)\]\(fig:(p\d{4}-(?:\d{1,2}|g\d{1,2}-\d{1,2})\.png)\)/;
+
 function Inline({ text }: { text: string }) {
+  const parts = clean(text).split(FIGURE);
+  if (parts.length > 1) {
+    // split() gives text, alt, name, text, alt, name, ...
+    return (
+      <>
+        {parts.map((piece, i) =>
+          i % 3 === 2 ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={i}
+              src={`/api/written-image/${piece}`}
+              alt={parts[i - 1].replace(/^চিত্র:\s*/, "")}
+              loading="lazy"
+              className="my-2 block h-auto max-w-full rounded-lg border border-border/60 bg-white p-1 dark:border-[#1F2C34]"
+            />
+          ) : i % 3 === 0 && piece ? (
+            <InlineText key={i} text={piece} />
+          ) : null
+        )}
+      </>
+    );
+  }
+  return <InlineText text={text} />;
+}
+
+function InlineText({ text }: { text: string }) {
   const pieces = clean(text).split(/\*\*(.+?)\*\*/g);
   return (
     <>
