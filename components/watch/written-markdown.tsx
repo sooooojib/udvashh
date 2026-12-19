@@ -133,9 +133,32 @@ function InlineText({ text }: { text: string }) {
               <Underlined text={piece} />
             </strong>
           ) : (
-            <Underlined key={i} text={piece} />
+            <Italic key={i} text={piece} />
           )
         ) : null
+      )}
+    </>
+  );
+}
+
+/** *quote* in italics. Maths is left alone, and a star next to a space or a letter (2 * 3, a*b) is not italics. */
+const ITALIC = /(?<![*\w\\])\*(?![*\s])([^*\n]+?)(?<![\s*\\])\*(?![*\w])/g;
+
+const HAS_ITALIC = new RegExp(ITALIC.source);
+
+function Italic({ text }: { text: string }) {
+  const parts = text.split(new RegExp(MATH.source, "g"));
+  if (!parts.some((p, i) => i % 2 === 0 && HAS_ITALIC.test(p))) return <Underlined text={text} />;
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 ? (
+          <Underlined key={i} text={part} />
+        ) : (
+          part.split(ITALIC).map((bit, j) =>
+            bit ? (j % 2 ? <em key={`${i}-${j}`}><Underlined text={bit} /></em> : <Underlined key={`${i}-${j}`} text={bit} />) : null
+          )
+        )
       )}
     </>
   );
