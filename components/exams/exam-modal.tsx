@@ -325,15 +325,12 @@ export function ExamModal({
     }
   };
 
-  const updateQuestions = React.useCallback(
-    (updater: (prev: ExamQuestion[]) => ExamQuestion[]) => {
-      const updated = updater(questionsRef.current);
-      questionsRef.current = updated;
-      setQuestions(updated);
-      onQuestionsUpdated?.(updated);
-    },
-    [onQuestionsUpdated]
-  );
+  const updateQuestions = (updater: (prev: ExamQuestion[]) => ExamQuestion[]) => {
+    const updated = updater(questionsRef.current);
+    questionsRef.current = updated;
+    setQuestions(updated);
+    onQuestionsUpdated?.(updated);
+  };
 
   const handleImageAdded = (qNum: number, target: "question" | "solution", newUrl: string) => {
     updateQuestions((prev) =>
