@@ -304,12 +304,32 @@ export function WrittenMarkdown({
           <Inline text={t.replace(/^#+ /, "")} />
         </p>
       );
-    } else if (/^> /.test(t)) {
-      out.push(
-        <p key={i} className="border-l-2 border-[#881337]/40 pl-3 italic">
-          <Inline text={t.slice(2)} />
-        </p>
-      );
+    } else if (/^>/.test(t)) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && /^>/.test(lines[i].trim())) {
+        quoteLines.push(lines[i++].trim().replace(/^>+\s*/, ""));
+      }
+      i--;
+      while (quoteLines.length && !quoteLines[0]) quoteLines.shift();
+      while (quoteLines.length && !quoteLines[quoteLines.length - 1]) quoteLines.pop();
+      if (quoteLines.length > 0) {
+        out.push(
+          <blockquote
+            key={i}
+            className="my-1.5 space-y-1 border-l-2 border-[#881337]/40 pl-3.5 italic"
+          >
+            {quoteLines.map((qLine, qi) =>
+              qLine ? (
+                <p key={qi}>
+                  <Inline text={qLine} />
+                </p>
+              ) : (
+                <div key={qi} className="h-1.5" />
+              )
+            )}
+          </blockquote>
+        );
+      }
     } else if (/^[-*•] /.test(t)) {
       out.push(
         <p key={i} className="flex gap-2 pl-1">
