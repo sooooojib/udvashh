@@ -326,7 +326,7 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
     setChecked((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !ids.has(Number(id)))));
     toTop();
   };
-  const extraStart = hasTopics ? -1 : groups.findIndex((g) => g[0].extra);
+  const extraStart = topic ? -1 : groups.findIndex((g) => g[0].extra);
 
   return createPortal(
     <div
