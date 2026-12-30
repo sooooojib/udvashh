@@ -39,6 +39,9 @@ interface ExamImageDropzoneProps {
   onImageAdded?: (imageUrl: string) => void;
   onImageDeleted?: (imageUrl: string) => void;
   onImageUpdated?: (oldUrl: string, newUrl: string) => void;
+  lineIndex?: number;
+  totalLines?: number;
+  onMoveLine?: (src: string, newSlot: number) => void;
 }
 
 /**
@@ -359,41 +362,6 @@ export function ResizableExamImage({
             Diagram Options
           </div>
 
-          {/* Quick Inter-line positioning inside popover: exactly 1 line per click */}
-          {totalLines !== undefined && onMoveLine && (
-            <>
-              {!isAtTop && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onMoveLine(Math.max(0, currentLine - 1));
-                  }}
-                  className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 font-medium text-foreground hover:bg-muted transition-colors text-left cursor-pointer"
-                >
-                  <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>Move up one line</span>
-                </button>
-              )}
-
-              {!isAtBottom && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onMoveLine(Math.min(totalLines, currentLine + 1));
-                  }}
-                  className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 font-medium text-foreground hover:bg-muted transition-colors text-left cursor-pointer"
-                >
-                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span>Move down one line</span>
-                </button>
-              )}
-
-              <div className="h-px bg-border/40 my-0.5" />
-            </>
-          )}
-
           {/* Add another photo */}
           {onAddAnother && (
             <button
@@ -553,6 +521,9 @@ export function ExamImageDropzone({
   onImageAdded,
   onImageDeleted,
   onImageUpdated,
+  lineIndex,
+  totalLines,
+  onMoveLine,
 }: ExamImageDropzoneProps) {
   const [isUploading, setIsUploading] = React.useState(false);
   const [isDragging, setIsDragging] = React.useState(false);
@@ -702,10 +673,10 @@ export function ExamImageDropzone({
   }
 
   return (
-    <div className={cn("space-y-2", compact ? "my-0.5 w-fit max-w-full" : "my-2 w-fit max-w-full")}>
+    <div className={cn("space-y-2", compact ? "my-0.5 w-fit max-w-full" : "my-2 mx-auto w-fit max-w-full")}>
       {/* ── Embedded Resizable Images Grid ── */}
       {hasImages && (
-        <div className="flex flex-wrap gap-3 items-center w-fit max-w-full">
+        <div className={cn("flex flex-wrap gap-3 items-center w-fit max-w-full", !compact && "justify-center mx-auto")}>
           {images.map((src, i) => (
             <ResizableExamImage
               key={`${src}-${i}`}
@@ -720,6 +691,9 @@ export function ExamImageDropzone({
               onDelete={() => handleDelete(src)}
               onAddAnother={() => fileInputRef.current?.click()}
               onImageUpdated={onImageUpdated}
+              lineIndex={lineIndex}
+              totalLines={totalLines}
+              onMoveLine={onMoveLine ? (newSlot) => onMoveLine(src, newSlot) : undefined}
             />
           ))}
         </div>

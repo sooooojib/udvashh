@@ -216,7 +216,7 @@ export function InterLineSolution({
               {/* ── Images Rendered at this Exact Line Slot ── */}
               {hasImagesAtSlot && (
                 <div className="my-2">
-                  <div className="flex flex-wrap gap-3 items-center w-fit max-w-full">
+                  <div className="flex flex-wrap gap-3 items-center justify-center mx-auto w-fit max-w-full">
                     {imagesBySlot.get(slotIdx)!.map((imgSrc, imgIdx) => (
                       <ResizableExamImage
                         key={`sol-${imgSrc.split("#")[0]}-${imgIdx}`}

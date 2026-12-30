@@ -27,7 +27,7 @@ import { LatexRenderer } from "./latex-renderer";
 import { WrittenQuestionRenderer, repeatsQuestion } from "./written-question";
 import { ExamImageDropzone, compressImageToWebP, DropzoneTarget } from "./exam-image-dropzone";
 import { InterLineSolution } from "./inter-line-solution";
-import { parseImageMeta } from "@/lib/exam-image-meta";
+import { parseImageMeta, buildImageUrlWithMeta } from "@/lib/exam-image-meta";
 
 import { submitExamAttempt } from "@/app/actions/exams";
 import { isCorrectAnswer } from "@/lib/exam-answers";
@@ -393,6 +393,40 @@ export function ExamModal({
       onQuestionsUpdated?.(updated);
       return updated;
     });
+  };
+
+  const handleMoveQuestionImage = async (qNum: number, src: string, newSlot: number) => {
+    if (!exam) return;
+    const meta = parseImageMeta(src);
+    const cleanUrl = src.split("#")[0];
+    const newUrl = buildImageUrlWithMeta(src, { width: meta.width, line: newSlot });
+
+    if (typeof window !== "undefined") {
+      localStorage.setItem(`exam_img_line_${cleanUrl}`, String(newSlot));
+    }
+
+    handleImageUpdated(qNum, "question", src, newUrl);
+
+    if (canUpload) {
+      try {
+        const res = await fetch("/api/exams/upload-image", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            examId: exam.id,
+            questionNumber: qNum,
+            target: "question",
+            oldUrl: src,
+            newUrl,
+          }),
+        });
+        if (!res.ok) {
+          toast.error("Failed to save diagram position to database");
+        }
+      } catch (err) {
+        console.warn("[Move Question Image API] Error:", err);
+      }
+    }
   };
 
   const handleOptionImageAdded = (qNum: number, optKey: string, newUrl: string) => {
@@ -784,6 +818,9 @@ export function ExamModal({
                               onImageAdded={(url) => handleImageAdded(q.number, "question", url)}
                               onImageDeleted={(url) => handleImageDeleted(q.number, "question", url)}
                               onImageUpdated={(oldUrl, newUrl) => handleImageUpdated(q.number, "question", oldUrl, newUrl)}
+                              lineIndex={0}
+                              totalLines={1}
+                              onMoveLine={(src, newSlot) => handleMoveQuestionImage(q.number, src, newSlot)}
                             />
                           )}
                           <LatexRenderer
@@ -878,7 +915,7 @@ export function ExamModal({
 
                     {/* Question Diagram below text: ONLY rendered if a non-above image exists */}
                     {belowQuestionImages.length > 0 && (
-                      <div className="pl-8 sm:pl-11 pt-1">
+                      <div className="pt-1">
                         <ExamImageDropzone
                           examId={exam.id}
                           questionNumber={q.number}
@@ -889,6 +926,9 @@ export function ExamModal({
                           onImageAdded={(url) => handleImageAdded(q.number, "question", url)}
                           onImageDeleted={(url) => handleImageDeleted(q.number, "question", url)}
                           onImageUpdated={(oldUrl, newUrl) => handleImageUpdated(q.number, "question", oldUrl, newUrl)}
+                          lineIndex={1}
+                          totalLines={1}
+                          onMoveLine={(src, newSlot) => handleMoveQuestionImage(q.number, src, newSlot)}
                         />
                       </div>
                     )}
