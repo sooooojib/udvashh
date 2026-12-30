@@ -19,6 +19,25 @@ interface ParsedToken {
 
 const katexCache = new Map<string, string>();
 
+/**
+ * Group contiguous Bangla digit runs (e.g. ৮০, ১০০, ০.৮) inside math mode into
+ * {\text{...}} so KaTeX renders them with proper upright kerning instead of
+ * loose individual fallback characters. Leaves existing \text{...}/\mathrm{...} untouched.
+ */
+function groupBanglaDigitsInMath(tex: string): string {
+  if (!/[\u09E6-\u09EF]/.test(tex)) return tex;
+  const textCmd = /\\(?:text|textrm|textbf|textit|mathrm|mbox)\{(?:[^{}]|\{[^{}]*\})*\}/g;
+  let out = "";
+  let last = 0;
+  const wrap = (seg: string) =>
+    seg.replace(/[\u09E6-\u09EF]+(?:\.[\u09E6-\u09EF]+)*/g, (m) => `{\\text{${m}}}`);
+  for (const m of tex.matchAll(textCmd)) {
+    out += wrap(tex.slice(last, m.index)) + m[0];
+    last = (m.index ?? 0) + m[0].length;
+  }
+  return out + wrap(tex.slice(last));
+}
+
 export const LatexRenderer = React.memo(function LatexRenderer({
   content,
   className,
@@ -85,6 +104,8 @@ export const LatexRenderer = React.memo(function LatexRenderer({
       }
       // Escape unescaped dollar signs in math mode (e.g. keyboard symbols)
       cleanMath = cleanMath.replace(/(^|[^\\])\$/g, "$1\\$");
+      // Group Bangla digits so KaTeX renders them cleanly upright with proper kerning
+      cleanMath = groupBanglaDigitsInMath(cleanMath);
 
       if (!cleanMath) {
         lastIdx = regex.lastIndex;
