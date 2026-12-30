@@ -252,17 +252,25 @@ function MistakeCard({
         )}
       </div>
 
+      {(question.questionImages || []).some((src) => parseImageMeta(src).line === 0) && (
+        <ExamImageDropzone
+          examId={mistake.examId}
+          questionNumber={mistake.number}
+          target="question"
+          images={(question.questionImages || []).filter((src) => parseImageMeta(src).line === 0)}
+        />
+      )}
       <LatexRenderer
         content={question.question}
         as="h2"
         className="text-base sm:text-lg font-medium leading-relaxed text-[#27272A] dark:text-[#E8EDF0]"
       />
-      {question.questionImages && question.questionImages.length > 0 && (
+      {(question.questionImages || []).some((src) => parseImageMeta(src).line !== 0) && (
         <ExamImageDropzone
           examId={mistake.examId}
           questionNumber={mistake.number}
           target="question"
-          images={question.questionImages}
+          images={(question.questionImages || []).filter((src) => parseImageMeta(src).line !== 0)}
         />
       )}
 

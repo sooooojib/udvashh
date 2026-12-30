@@ -27,6 +27,7 @@ import { LatexRenderer } from "./latex-renderer";
 import { WrittenQuestionRenderer, repeatsQuestion } from "./written-question";
 import { ExamImageDropzone, compressImageToWebP, DropzoneTarget } from "./exam-image-dropzone";
 import { InterLineSolution } from "./inter-line-solution";
+import { parseImageMeta } from "@/lib/exam-image-meta";
 
 import { submitExamAttempt } from "@/app/actions/exams";
 import { isCorrectAnswer } from "@/lib/exam-answers";
@@ -756,6 +757,8 @@ export function ExamModal({
             questions.map((q) => {
               const userChoice = selectedAnswers[q.number];
               const opts = q.options ? Object.entries(q.options) : [];
+              const aboveQuestionImages = (q.questionImages || []).filter((src) => parseImageMeta(src).line === 0);
+              const belowQuestionImages = (q.questionImages || []).filter((src) => parseImageMeta(src).line !== 0);
 
               return (
                 <div
@@ -769,11 +772,26 @@ export function ExamModal({
                         <span className="flex h-6 w-6 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF1F2] text-xs sm:text-sm font-mono font-bold text-[#881337] dark:bg-[#881337]/25 dark:text-[#FDA4AF] border border-[#881337]/20">
                           {q.number}
                         </span>
-                        <LatexRenderer
-                          content={q.question}
-                          as="h3"
-                          className="font-medium text-sm sm:text-lg md:text-xl leading-relaxed text-[#27272A] dark:text-[#E8EDF0]"
-                        />
+                        <div className="flex-1 min-w-0 space-y-2.5">
+                          {aboveQuestionImages.length > 0 && (
+                            <ExamImageDropzone
+                              examId={exam.id}
+                              questionNumber={q.number}
+                              target="question"
+                              images={aboveQuestionImages}
+                              isAdmin={canUpload}
+                              label="Question Diagram"
+                              onImageAdded={(url) => handleImageAdded(q.number, "question", url)}
+                              onImageDeleted={(url) => handleImageDeleted(q.number, "question", url)}
+                              onImageUpdated={(oldUrl, newUrl) => handleImageUpdated(q.number, "question", oldUrl, newUrl)}
+                            />
+                          )}
+                          <LatexRenderer
+                            content={q.question}
+                            as="h3"
+                            className="font-medium text-sm sm:text-lg md:text-xl leading-relaxed text-[#27272A] dark:text-[#E8EDF0]"
+                          />
+                        </div>
                       </div>
 
                       {canUpload && (
@@ -858,14 +876,14 @@ export function ExamModal({
                       )}
                     </div>
 
-                    {/* Question Diagram: ONLY rendered if an image already exists */}
-                    {q.questionImages && q.questionImages.length > 0 && (
+                    {/* Question Diagram below text: ONLY rendered if a non-above image exists */}
+                    {belowQuestionImages.length > 0 && (
                       <div className="pl-8 sm:pl-11 pt-1">
                         <ExamImageDropzone
                           examId={exam.id}
                           questionNumber={q.number}
                           target="question"
-                          images={q.questionImages}
+                          images={belowQuestionImages}
                           isAdmin={canUpload}
                           label="Add Question Diagram"
                           onImageAdded={(url) => handleImageAdded(q.number, "question", url)}
