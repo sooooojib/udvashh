@@ -176,8 +176,8 @@ function Table({ rows }: { rows: string[] }) {
   const hasHead = rows.length > 1 && /^\|?\s*:?-{2,}/.test(rows[1]?.trim() ?? "");
   const [head, ...rest] = hasHead ? body : [null, ...body];
   return (
-    <div className="my-2 overflow-x-auto">
-      <table className="w-full border-collapse text-[0.9em]">
+    <div className="my-2 mx-auto w-fit max-w-full overflow-x-auto">
+      <table className="border-collapse text-[0.9em]">
         {head && (
           <thead>
             <tr>

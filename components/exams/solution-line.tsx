@@ -30,7 +30,7 @@ export function lineGap(line: SolutionLine, prev?: SolutionLine): string {
   return "mt-3";
 }
 
-const TEXT = "text-sm sm:text-base leading-[1.8] sm:leading-[1.8] text-[#27272A]/90 dark:text-[#C9D1D9]";
+const TEXT = "text-base sm:text-[18px] leading-[1.7] text-[#27272A]/90 dark:text-[#C9D1D9]";
 
 export function SolutionLineView({ line }: { line: SolutionLine }) {
   if (line.kind === "question") {
@@ -39,7 +39,7 @@ export function SolutionLineView({ line }: { line: SolutionLine }) {
         content={line.body}
         as="p"
         className={cn(
-          "max-w-[54rem] whitespace-pre-wrap text-sm sm:text-[17px] leading-[1.7] sm:leading-[1.7] text-[#18181B] dark:text-[#F0F4F7]",
+          "max-w-[54rem] whitespace-pre-wrap text-base sm:text-[18px] leading-[1.7] text-[#18181B] dark:text-[#F0F4F7]",
           // A whole passage in bold is hard to read
           line.body.length <= 320 && "font-semibold"
         )}
@@ -53,7 +53,7 @@ export function SolutionLineView({ line }: { line: SolutionLine }) {
         content={line.body}
         as="p"
         className={cn(
-          "text-sm sm:text-base font-bold leading-normal",
+          "text-base sm:text-[18px] font-bold leading-normal",
           line.isAnswer ? "text-emerald-700 dark:text-emerald-400" : "text-[#881337] dark:text-[#FDA4AF]"
         )}
       />
@@ -67,7 +67,7 @@ export function SolutionLineView({ line }: { line: SolutionLine }) {
     <div
       className={cn(
         "flex max-w-[54rem] gap-2",
-        isMarks ? "text-xs sm:text-sm leading-[1.7] sm:leading-[1.7] text-muted-foreground" : TEXT
+        isMarks ? "text-sm sm:text-base leading-[1.7] text-muted-foreground" : TEXT
       )}
     >
       {line.marker && (
@@ -104,8 +104,8 @@ export function SolutionTable({ rows }: { rows: SolutionLine[] }) {
   const lines = (text: string) => text.replace(/\s*·\s+/g, "\n• ").trim();
 
   return (
-    <div className="w-fit max-w-full overflow-x-auto rounded-xl border border-border/60 bg-card">
-      <table className={cn("border-collapse", TEXT)}>
+    <div className={cn("mx-auto w-fit max-w-full overflow-x-auto rounded-xl border border-border/60 bg-card", TEXT)}>
+      <table className="border-collapse text-[0.9em]">
         {head && (
           <thead>
             <tr className="bg-emerald-500/10">

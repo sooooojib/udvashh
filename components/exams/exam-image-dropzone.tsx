@@ -126,6 +126,8 @@ export interface ResizableExamImageProps {
   lineIndex?: number;
   totalLines?: number;
   onMoveLine?: (newSlot: number) => void;
+  /** True when the image wrapper is horizontally centered (mx-auto), so right-edge drag scales symmetrically */
+  centered?: boolean;
 }
 
 export function ResizableExamImage({
@@ -143,6 +145,7 @@ export function ResizableExamImage({
   lineIndex,
   totalLines,
   onMoveLine,
+  centered = false,
 }: ResizableExamImageProps) {
   // Read initial width from URL hash or localStorage
   const [width, setWidth] = React.useState<number | undefined>(() => {
@@ -151,6 +154,8 @@ export function ResizableExamImage({
   });
 
   const [isResizing, setIsResizing] = React.useState(false);
+  const isResizingRef = React.useRef(false);
+  const latestReqRef = React.useRef(0);
   const [liveWidth, setLiveWidth] = React.useState<number | null>(null);
   const [menuOpen, setMenuOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -169,12 +174,11 @@ export function ResizableExamImage({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [menuOpen]);
 
-  // Sync width if src changes
+  // Sync width if src changes externally (when not actively dragging)
   React.useEffect(() => {
+    if (isResizingRef.current) return;
     const meta = parseImageMeta(src);
-    if (meta.width) {
-      setWidth(meta.width);
-    }
+    setWidth(meta.width);
   }, [src]);
 
   // Persist resized width to server & localStorage while preserving line position
@@ -192,8 +196,13 @@ export function ResizableExamImage({
       if (!isAdmin) return;
 
       const meta = parseImageMeta(src);
-      const newUrl = buildImageUrlWithMeta(src, { width: newWidth, line: meta.line });
+      const effectiveLine = lineIndex !== undefined ? lineIndex : meta.line;
+      const newUrl = buildImageUrlWithMeta(src, { width: newWidth, line: effectiveLine });
       if (newUrl === src) return;
+
+      // Update parent immediately so rapid resizes or moves never use a stale URL
+      onImageUpdated?.(src, newUrl);
+      const reqId = ++latestReqRef.current;
 
       try {
         const res = await fetch("/api/exams/upload-image", {
@@ -207,15 +216,20 @@ export function ResizableExamImage({
             newUrl,
           }),
         });
-        if (res.ok) {
-          onImageUpdated?.(src, newUrl);
+        if (!res.ok && reqId === latestReqRef.current) {
+          toast.error("Failed to save image size");
         }
       } catch (err) {
         console.warn("[Resize API] Failed to save width:", err);
+        if (reqId === latestReqRef.current) {
+          toast.error("Failed to save image size");
+        }
       }
     },
-    [src, examId, questionNumber, target, isAdmin, onImageUpdated]
+    [src, examId, questionNumber, target, isAdmin, onImageUpdated, lineIndex]
   );
+
+  const hasControls = isAdmin && totalLines !== undefined && onMoveLine;
 
   // OS Window Resizing handler (supports corner South-East or right East edge)
   const startResize = (
@@ -230,22 +244,35 @@ export function ResizableExamImage({
     if (!rect) return;
 
     const startWidth = rect.width;
+    const boundsEl = containerRef.current?.closest("[data-resize-bounds]");
+    const controlsSpace = hasControls ? 40 : 0;
+    const availableWidth = boundsEl
+      ? Math.floor(boundsEl.getBoundingClientRect().width - controlsSpace)
+      : Math.min(window.innerWidth - 60, 950);
+    const maxWidth = Math.max(120, Math.min(availableWidth, 950));
+    const deltaMultiplier = centered ? 2 : 1;
+
+    isResizingRef.current = true;
     setIsResizing(true);
     document.body.style.userSelect = "none";
     document.body.style.cursor = direction === "se" ? "se-resize" : "ew-resize";
 
-    let currentW = startWidth;
+    let currentW = Math.round(startWidth);
+    let hasDragged = false;
     let rafId: number | null = null;
 
     const onMove = (moveEvent: MouseEvent | TouchEvent) => {
+      if ("touches" in moveEvent) {
+        moveEvent.preventDefault();
+      }
       const curX =
         "touches" in moveEvent ? moveEvent.touches[0].clientX : moveEvent.clientX;
       const deltaX = curX - clientX;
-      const maxWidth = Math.min(window.innerWidth - 60, 950);
       const calculated = Math.round(
-        Math.max(60, Math.min(maxWidth, startWidth + deltaX))
+        Math.max(60, Math.min(maxWidth, startWidth + deltaX * deltaMultiplier))
       );
 
+      hasDragged = true;
       currentW = calculated;
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
@@ -256,6 +283,7 @@ export function ResizableExamImage({
 
     const onEnd = () => {
       if (rafId) cancelAnimationFrame(rafId);
+      isResizingRef.current = false;
       setIsResizing(false);
       setLiveWidth(null);
       document.body.style.userSelect = "";
@@ -266,7 +294,10 @@ export function ResizableExamImage({
       window.removeEventListener("touchmove", onMove);
       window.removeEventListener("touchend", onEnd);
 
-      persistWidth(currentW);
+      if (hasDragged && currentW !== Math.round(startWidth)) {
+        setWidth(currentW);
+        persistWidth(currentW);
+      }
     };
 
     window.addEventListener("mousemove", onMove);
@@ -316,17 +347,15 @@ export function ResizableExamImage({
     return "max-h-[240px] sm:max-h-[300px]";
   }, [isOption, isQuestion]);
 
-  const hasControls = isAdmin && totalLines !== undefined && onMoveLine;
-
   const content = (
     <div
       ref={containerRef}
       style={width ? { width: `${width}px` } : undefined}
       className={cn(
-        "group relative inline-block max-w-full rounded-xl border border-border/80 bg-white dark:bg-zinc-900/90 p-1.5 shadow-xs transition-all",
+        "group relative inline-block min-w-0 max-w-full rounded-xl border border-border/80 bg-white dark:bg-zinc-900/90 p-1.5 shadow-xs",
         defaultContainerSizeClass,
         "hover:shadow-md hover:border-[#881337]/50",
-        isResizing && "ring-2 ring-[#881337] shadow-lg border-[#881337]"
+        isResizing ? "transition-none ring-2 ring-[#881337] shadow-lg border-[#881337]" : "transition-shadow"
       )}
     >
 
@@ -334,8 +363,9 @@ export function ResizableExamImage({
         ref={imgRef}
         src={src}
         alt={alt}
+        draggable={false}
         className={cn(
-          "w-full h-auto rounded-lg object-contain",
+          "w-full h-auto rounded-lg object-contain select-none",
           width ? "max-h-[85vh]" : defaultImgMaxHeightClass,
           isAdmin ? "cursor-pointer" : "cursor-zoom-in"
         )}
@@ -673,13 +703,16 @@ export function ExamImageDropzone({
   }
 
   return (
-    <div className={cn("space-y-2", compact ? "my-0.5 w-fit max-w-full" : "my-2 mx-auto w-fit max-w-full")}>
+    <div
+      data-resize-bounds={compact ? undefined : ""}
+      className={cn("space-y-2", compact ? "my-0.5 w-fit max-w-full" : "my-2 w-full")}
+    >
       {/* ── Embedded Resizable Images Grid ── */}
       {hasImages && (
         <div className={cn("flex flex-wrap gap-3 items-center w-fit max-w-full", !compact && "justify-center mx-auto")}>
           {images.map((src, i) => (
             <ResizableExamImage
-              key={`${src}-${i}`}
+              key={`${src.split("#")[0]}-${i}`}
               src={src}
               alt={`${target} Diagram ${i + 1}`}
               examId={examId}
@@ -694,6 +727,7 @@ export function ExamImageDropzone({
               lineIndex={lineIndex}
               totalLines={totalLines}
               onMoveLine={onMoveLine ? (newSlot) => onMoveLine(src, newSlot) : undefined}
+              centered={!compact}
             />
           ))}
         </div>

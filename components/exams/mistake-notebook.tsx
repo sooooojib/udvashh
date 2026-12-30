@@ -263,7 +263,7 @@ function MistakeCard({
       <LatexRenderer
         content={question.question}
         as="h2"
-        className="text-base sm:text-lg font-medium leading-relaxed text-[#27272A] dark:text-[#E8EDF0]"
+        className="text-base sm:text-[18px] font-medium leading-[1.7] text-[#27272A] dark:text-[#E8EDF0]"
       />
       {(question.questionImages || []).some((src) => parseImageMeta(src).line !== 0) && (
         <ExamImageDropzone

@@ -215,7 +215,7 @@ export function InterLineSolution({
             <React.Fragment key={`slot-container-${slotIdx}`}>
               {/* ── Images Rendered at this Exact Line Slot ── */}
               {hasImagesAtSlot && (
-                <div className="my-2">
+                <div className="my-2" data-resize-bounds="">
                   <div className="flex flex-wrap gap-3 items-center justify-center mx-auto w-fit max-w-full">
                     {imagesBySlot.get(slotIdx)!.map((imgSrc, imgIdx) => (
                       <ResizableExamImage
@@ -234,6 +234,7 @@ export function InterLineSolution({
                         lineIndex={slotIdx}
                         totalLines={lines.length}
                         onMoveLine={(newSlot) => handleMoveImageToSlot(imgSrc, newSlot)}
+                        centered
                       />
                     ))}
                   </div>

@@ -597,8 +597,8 @@ function BookText({ text }: { text: string }) {
       return <BcsPicture key={i} name={name} alt={alt} width={w} height={h} shown={Math.min(420, w * 0.6, (300 * w) / h)} />;
     }
     return cells > 1 && lines.length > 1 ? (
-      <div key={i} className="overflow-x-auto">
-        <table className="border-collapse text-left">
+      <div key={i} className="mx-auto w-fit max-w-full overflow-x-auto">
+        <table className="border-collapse text-left text-[0.9em]">
           <tbody>
             {lines.map((line, row) => (
               <tr key={row}>
@@ -645,7 +645,7 @@ function QuestionCard({
         <span className="flex h-7 min-w-7 shrink-0 items-center justify-center rounded-lg border border-[#881337]/20 bg-[#FFF1F2] px-1 text-sm font-bold tabular-nums text-[#881337] dark:bg-[#881337]/25 dark:text-[#FDA4AF]">
           {index}
         </span>
-        <p className="min-w-0 flex-1 whitespace-pre-line text-base font-medium leading-relaxed sm:text-lg">
+        <p className="min-w-0 flex-1 whitespace-pre-line text-base font-medium leading-[1.7] sm:text-[18px]">
           <QuestionText text={question.question} />
         </p>
         <span className="shrink-0 pt-1 text-xs font-semibold text-muted-foreground sm:text-sm">
@@ -703,7 +703,7 @@ function QuestionCard({
       )}
 
       {view === "solution" && (
-        <div className="mx-auto w-full max-w-[57rem] rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-sm leading-relaxed sm:p-5 sm:text-base dark:bg-emerald-950/20">
+        <div className="mx-auto w-full max-w-[57rem] rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 text-base leading-[1.7] sm:p-5 sm:text-[18px] dark:bg-emerald-950/20">
           {question.disputed && (
             <p className="font-semibold text-amber-700 dark:text-amber-400">
               Disputed: the sources do not agree. {accepted.join(" or ")} is counted as right here.

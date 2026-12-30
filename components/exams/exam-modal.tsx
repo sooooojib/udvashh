@@ -56,6 +56,8 @@ export function ExamModal({
   const [submitted, setSubmitted] = React.useState(false);
   const [score, setScore] = React.useState<{ correct: number; total: number } | null>(null);
   const [questions, setQuestions] = React.useState<ExamQuestion[]>(exam?.questions || []);
+  const questionsRef = React.useRef<ExamQuestion[]>(questions);
+  questionsRef.current = questions;
   const [activeQuestionMenu, setActiveQuestionMenu] = React.useState<number | null>(null);
   const questionMenuRef = React.useRef<HTMLDivElement | null>(null);
   const questionFileInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -245,7 +247,7 @@ export function ExamModal({
 
   // Lock body and html scroll when modal is active
   React.useEffect(() => {
-    if (!exam) return;
+    if (!exam?.id) return;
     document.body.dataset.modalOpen = "true";
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
@@ -268,7 +270,7 @@ export function ExamModal({
         document.documentElement.style.scrollbarGutter = "";
       }
     };
-  }, [exam]);
+  }, [exam?.id]);
 
   // Load existing attempt or reset state when exam changes
   React.useEffect(() => {
@@ -323,9 +325,19 @@ export function ExamModal({
     }
   };
 
+  const updateQuestions = React.useCallback(
+    (updater: (prev: ExamQuestion[]) => ExamQuestion[]) => {
+      const updated = updater(questionsRef.current);
+      questionsRef.current = updated;
+      setQuestions(updated);
+      onQuestionsUpdated?.(updated);
+    },
+    [onQuestionsUpdated]
+  );
+
   const handleImageAdded = (qNum: number, target: "question" | "solution", newUrl: string) => {
-    setQuestions((prev) => {
-      const updated = prev.map((q) => {
+    updateQuestions((prev) =>
+      prev.map((q) => {
         if (q.number !== qNum) return q;
         const qCopy = { ...q };
         if (target === "question") {
@@ -337,15 +349,13 @@ export function ExamModal({
         }
         qCopy.hasImage = true;
         return qCopy;
-      });
-      onQuestionsUpdated?.(updated);
-      return updated;
-    });
+      })
+    );
   };
 
   const handleImageDeleted = (qNum: number, target: "question" | "solution", deletedUrl: string) => {
-    setQuestions((prev) => {
-      const updated = prev.map((q) => {
+    updateQuestions((prev) =>
+      prev.map((q) => {
         if (q.number !== qNum) return q;
         const qCopy = { ...q };
         if (target === "question") {
@@ -360,10 +370,8 @@ export function ExamModal({
           qCopy.hasImage = false;
         }
         return qCopy;
-      });
-      onQuestionsUpdated?.(updated);
-      return updated;
-    });
+      })
+    );
   };
 
   const handleImageUpdated = (
@@ -372,8 +380,8 @@ export function ExamModal({
     oldUrl: string,
     newUrl: string
   ) => {
-    setQuestions((prev) => {
-      const updated = prev.map((q) => {
+    updateQuestions((prev) =>
+      prev.map((q) => {
         if (q.number !== qNum) return q;
         const qCopy = { ...q };
         const normalize = (u: string) => u.split("#")[0];
@@ -389,10 +397,8 @@ export function ExamModal({
           );
         }
         return qCopy;
-      });
-      onQuestionsUpdated?.(updated);
-      return updated;
-    });
+      })
+    );
   };
 
   const handleMoveQuestionImage = async (qNum: number, src: string, newSlot: number) => {
@@ -430,22 +436,20 @@ export function ExamModal({
   };
 
   const handleOptionImageAdded = (qNum: number, optKey: string, newUrl: string) => {
-    setQuestions((prev) => {
-      const updated = prev.map((q) => {
+    updateQuestions((prev) =>
+      prev.map((q) => {
         if (q.number !== qNum) return q;
         const qCopy = { ...q };
         qCopy.optionImages = { ...(qCopy.optionImages || {}), [optKey]: newUrl };
         qCopy.hasImage = true;
         return qCopy;
-      });
-      onQuestionsUpdated?.(updated);
-      return updated;
-    });
+      })
+    );
   };
 
   const handleOptionImageDeleted = (qNum: number, optKey: string) => {
-    setQuestions((prev) => {
-      const updated = prev.map((q) => {
+    updateQuestions((prev) =>
+      prev.map((q) => {
         if (q.number !== qNum) return q;
         const qCopy = { ...q };
         if (qCopy.optionImages) {
@@ -454,10 +458,8 @@ export function ExamModal({
           qCopy.optionImages = next;
         }
         return qCopy;
-      });
-      onQuestionsUpdated?.(updated);
-      return updated;
-    });
+      })
+    );
   };
 
   const handleOptionImageUpdated = (
@@ -466,16 +468,15 @@ export function ExamModal({
     oldUrl: string,
     newUrl: string
   ) => {
-    setQuestions((prev) => {
-      const updated = prev.map((q) => {
+    updateQuestions((prev) =>
+      prev.map((q) => {
         if (q.number !== qNum) return q;
         const qCopy = { ...q };
         if (!qCopy.optionImages) qCopy.optionImages = {};
         qCopy.optionImages = { ...qCopy.optionImages, [optKey]: newUrl };
         return qCopy;
-      });
-      return updated;
-    });
+      })
+    );
   };
 
   const handleSelectOption = (qNum: number, optKey: string) => {
@@ -826,7 +827,7 @@ export function ExamModal({
                           <LatexRenderer
                             content={q.question}
                             as="h3"
-                            className="font-medium text-sm sm:text-lg md:text-xl leading-relaxed text-[#27272A] dark:text-[#E8EDF0]"
+                            className="font-medium text-base sm:text-[18px] leading-[1.7] text-[#27272A] dark:text-[#E8EDF0]"
                           />
                         </div>
                       </div>
@@ -968,7 +969,7 @@ export function ExamModal({
                               "rounded-xl border transition-all duration-150",
                               isImageOption
                                 ? "w-full flex items-center justify-start gap-2.5 p-2 sm:p-2.5 self-stretch"
-                                : "w-full flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3.5 p-2.5 sm:p-4 text-left text-xs sm:text-base",
+                                : "w-full flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3.5 p-2.5 sm:p-4 text-left text-sm sm:text-base",
                               isPractice && !submitted && "cursor-pointer hover:border-[#881337]/50 hover:bg-[#FFF1F2]/60 dark:hover:border-[#881337]/40 dark:hover:bg-[#881337]/15",
                               isUserSelected && !submitted && "border-[#881337] bg-[#FFF1F2] text-[#27272A] dark:border-[#BE123C] dark:bg-[#881337]/25 dark:text-[#FFE4E6] font-medium ring-1 ring-[#881337]/30",
                               isCorrectOption && "border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-semibold ring-1 ring-emerald-500/30",

@@ -124,7 +124,7 @@ export function WrittenQuestionRenderer({
   return (
     <div
       className={cn(
-        "text-sm sm:text-base md:text-lg leading-relaxed text-[#27272A] dark:text-[#E8EDF0]",
+        "text-base sm:text-[18px] leading-[1.7] text-[#27272A] dark:text-[#E8EDF0]",
         className
       )}
     >
