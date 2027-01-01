@@ -41,6 +41,10 @@ export function ConnectedExamCard({
 }: ConnectedExamCardProps) {
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [attempt, setAttempt] = React.useState(initialAttempt || null);
+  const [currentExam, setCurrentExam] = React.useState(exam);
+  React.useEffect(() => {
+    setCurrentExam(exam);
+  }, [exam]);
 
   const isAttempted = !!attempt;
 
@@ -152,10 +156,13 @@ export function ConnectedExamCard({
       {/* ── Modal for Direct In-Page Exam Practice ── */}
       {isModalOpen && (
         <ExamModal
-          exam={exam}
+          exam={currentExam}
           initialAttempt={attempt || undefined}
           isAdmin={isAdmin}
           onClose={() => setIsModalOpen(false)}
+          onQuestionsUpdated={(updatedQuestions) => {
+            setCurrentExam((prev) => ({ ...prev, questions: updatedQuestions }));
+          }}
           onAttemptSaved={(score, total, selectedAnswers) => {
             setAttempt({ score, total, selectedAnswers });
           }}

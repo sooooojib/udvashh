@@ -17,6 +17,7 @@ import { INTENSIVE_PLAYLISTS, getIntensivePlaylistName } from "@/lib/youtube/int
 import { SUBJECT_HACKS_PLAYLISTS, getSubjectHacksPlaylistName } from "@/lib/youtube/subject-hacks-playlists";
 import { compareVideos } from "@/lib/utils/format";
 import { getConnectedDailyExam, type ExamItem } from "@/lib/exams";
+import { getCachedExamQuestions } from "@/lib/db/cached-exams";
 import { canSeeBcsQuestions, isSiteAdmin } from "@/lib/bcs-access";
 import { getBcsClassQuestions } from "@/lib/bcs-questions";
 import { getWrittenClassQuestions } from "@/lib/written-questions";
@@ -67,18 +68,22 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
   // Use cached DB privacy status immediately for instantaneous page delivery
   const currentPrivacy = video.privacy_status;
 
-  // Resolve connected Daily Exam instantly (0ms)
-  const connectedExam: ExamItem | null = getConnectedDailyExam(video.title);
+  // Resolve connected Daily Exam metadata, then fetch latest Neon questions (with admin image edits)
+  const baseConnectedExam: ExamItem | null = getConnectedDailyExam(video.title);
 
   // All cached: a repeat visit runs no Neon queries
-  const [playlistRows, pdfRows, userProgress, userAttempts, bcsQuestions, writtenQuestions] = await Promise.all([
+  const [playlistRows, pdfRows, userProgress, userAttempts, connectedQuestions, bcsQuestions, writtenQuestions] = await Promise.all([
     getCachedVideosByPlaylists(video.playlist_id ? [video.playlist_id] : []),
     getCachedVideoPdfs(video.id),
     getCachedUserProgress(session.id),
-    connectedExam ? getUserExamAttempts() : null,
+    baseConnectedExam ? getUserExamAttempts() : null,
+    baseConnectedExam ? getCachedExamQuestions(baseConnectedExam.id) : null,
     canSeeBcsQuestions(session.email) ? getBcsClassQuestions(video.title) : null,
     canSeeBcsQuestions(session.email) ? getWrittenClassQuestions(video.title) : null,
   ]);
+  const connectedExam: ExamItem | null = baseConnectedExam
+    ? { ...baseConnectedExam, questions: connectedQuestions?.length ? connectedQuestions : baseConnectedExam.questions }
+    : null;
 
   // Picture crops set on the site; not cached, so a saved crop shows at once
   const [figureCrops, figureLayouts] = writtenQuestions ? await Promise.all([getFigureCrops(), getFigureLayouts()]) : [{}, {}];

@@ -102,7 +102,15 @@ export function layoutSolution(lines: string[], question?: string | null): Solut
       return { kind: "heading", body: line };
     }
 
-    if (!marker && (ANSWER.test(line) || (line.length <= 60 && /:$/.test(line) && !/[\\$]/.test(line)))) {
+    if (
+      !marker &&
+      (ANSWER.test(line) ||
+        (line.length <= 60 &&
+          /:$/.test(line) &&
+          !/[\\$]/.test(line) &&
+          !/[।?!]/.test(line) &&
+          !/(?:যথা|যেমন|হলো|হল|নিম্নরূপ)\s*:$/.test(line)))
+    ) {
       inMarks = false;
       answering = true;
       return { kind: "heading", isAnswer: ANSWER.test(line), body: line };

@@ -583,7 +583,10 @@ const BOOK_PICTURE = /^\[pic (book-\d+-\d) (\d+)x(\d+) \| (.*)\]$/;
 function BookText({ text }: { text: string }) {
   const blocks: { cells: number; lines: string[] }[] = [];
   for (const line of text.split("\n")) {
-    const cells = BOOK_PICTURE.test(line) ? 0 : line.split(" – ").length;
+    const parts = BOOK_PICTURE.test(line) ? [line] : line.split(" – ");
+    // Prose paragraphs like "কর্কটক্রান্তি রেখা – এই রেখার অপর নাম...।" have full multi-sentence prose after " – "; not a table row
+    const isProseDash = parts.length === 2 && parts[1].length > 100 && parts[1].includes("।");
+    const cells = isProseDash ? 1 : parts.length;
     const last = blocks[blocks.length - 1];
     if (cells > 1 && last?.cells === cells) last.lines.push(line);
     else blocks.push({ cells, lines: [line] });

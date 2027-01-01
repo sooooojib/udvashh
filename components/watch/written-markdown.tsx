@@ -17,8 +17,18 @@ const examNumbers = (text: string) => text.match(/[০-৯0-9]+/g) ?? [];
 
 const clean = (s: string) =>
   s
+    // Collapse multi-line figure alt text so line-splitting never breaks ![...](fig:...)
+    .replace(/!\[([^\]]*)\]\((fig:[^)]+)\)/g, (_, alt, fig) => `![${alt.replace(/\s*\n\s*/g, " ").trim()}](${fig})`)
+    // Convert HTML lists cleanly (inline inside table cells, bulleted outside)
+    .replace(/<ul[^>]*>([\s\S]*?)<\/ul>/gi, (_, inner) =>
+      inner
+        .replace(/<li[^>]*>/gi, "• ")
+        .replace(/<\/li>/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+    )
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/?(sup|sub|b|i|span|p|div|strong|em)[^>]*>/gi, "");
+    .replace(/<\/?(sup|sub|b|i|span|p|div|strong|em|ul|ol|li)[^>]*>/gi, "");
 
 // Maths stays whole; only the text around it is decorated
 const MATH = /(\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$|\$(?!\$)[^$\n]+?\$)/;
@@ -29,7 +39,7 @@ const LABEL = String.raw`(?:^|(?<=\s))\((?:[a-z]|[ivx]{1,4}|[ক-ঙ]|[0-9০-�
 // A sum inside a longer working ("৯x + ১২ + ৫৪ = ১২০ - ৯x") is maths, not marks: nothing may be added on either side.
 const ALONE_BEFORE = String.raw`(?<![\w০-৯.]|[+\-−×÷=*/^]\s*)`;
 const ALONE_AFTER = String.raw`(?![\w(০-৯]|\s*[+\-−×÷=*/^])`;
-const MARKS = String.raw`${ALONE_BEFORE}(?:[0-9০-৯]+\s*[×xX]\s*[0-9০-৯]+\s*[=\-]\s*[0-9০-৯]+|[0-9০-৯]+(?:\s*\+\s*[0-9০-৯]+)+\s*=\s*[0-9০-৯]+)${ALONE_AFTER}|(?<=(?:words\)?|passage|following|essay|below)[.:]?\s+)[0-9]{1,2}\s*$`;
+const MARKS = String.raw`${ALONE_BEFORE}(?:[0-9০-৯]+\s*[×xX]\s*[0-9০-৯]+\s*[=\-]\s*[0-9০-৯]+|[0-9০-৯]+(?:\s*\+\s*[0-9০-৯]+)+\s*=\s*[0-9০-৯]+)${ALONE_AFTER}|(?<=(?:words\)?|passage|following|essay|below|items|sentences|questions|text|letter|report|paragraph|summary)[.:]?\s+)[0-9]{1,2}\s*$`;
 const TAG = String.raw`\[[^\]\n]*(?:বিসিএস|BCS)[^\]\n]*\]`;
 const DECOR = new RegExp(`(${TAG})|(${MARKS})|(${LABEL})`, "gi");
 
@@ -123,7 +133,8 @@ function Inline({ text }: { text: string }) {
 }
 
 function InlineText({ text }: { text: string }) {
-  const pieces = clean(text).split(/\*\*(.+?)\*\*/g);
+  // Require non-star content inside **...** so literal (**) or *********** never trigger accidental bolding
+  const pieces = clean(text).split(/\*\*(?=[^\s*])([^\n]+?)(?<=[^\s*])\*\*/g);
   return (
     <>
       {pieces.map((piece, i) =>
@@ -175,13 +186,17 @@ function Table({ rows }: { rows: string[] }) {
   const body = rows.filter((r) => !/^\|?\s*:?-{2,}/.test(r.trim()));
   const hasHead = rows.length > 1 && /^\|?\s*:?-{2,}/.test(rows[1]?.trim() ?? "");
   const [head, ...rest] = hasHead ? body : [null, ...body];
+  const headCells = head ? cells(head) : null;
+  const bodyRows = rest.map((r) => cells(r!));
+  const colCount = Math.max(headCells?.length ?? 0, ...bodyRows.map((r) => r.length));
+  const pad = (row: string[]) => (row.length < colCount ? [...row, ...Array(colCount - row.length).fill("")] : row);
   return (
     <div className="my-2 mx-auto w-fit max-w-full overflow-x-auto">
       <table className="border-collapse text-[0.9em]">
-        {head && (
+        {headCells && (
           <thead>
             <tr>
-              {cells(head).map((c, i) => (
+              {pad(headCells).map((c, i) => (
                 <th key={i} className="border border-border/60 bg-muted/60 px-2 py-1.5 text-left font-semibold dark:border-[#1F2C34] dark:bg-black/40">
                   <Inline text={c} />
                 </th>
@@ -190,9 +205,9 @@ function Table({ rows }: { rows: string[] }) {
           </thead>
         )}
         <tbody>
-          {rest.map((r, ri) => (
+          {bodyRows.map((r, ri) => (
             <tr key={ri}>
-              {cells(r!).map((c, i) => (
+              {pad(r).map((c, i) => (
                 <td key={i} className="border border-border/60 px-2 py-1.5 align-top dark:border-[#1F2C34]">
                   <Inline text={c} />
                 </td>
@@ -226,6 +241,12 @@ function boldLabel(line: string) {
   const m = line.match(LABEL_COLON);
   if (!m) return line;
   const label = m[2].trim();
+  // Don't half-bold a quoted title/sentence when its opening quote isn't closed before the colon
+  const qMatch = label.match(/^(['‘"“])/);
+  if (qMatch) {
+    const close = qMatch[1] === "‘" ? "’" : qMatch[1] === "“" ? "”" : qMatch[1];
+    if (!label.slice(1).includes(close)) return line;
+  }
   if (label.split(/\s+/).length > 5 || !/[A-Za-z\u0980-\u09E5\u09F0-\u09FF]/.test(label)) return line;
   return `${m[1]}**${label}${m[3]}**${line.slice(m[0].length)}`;
 }

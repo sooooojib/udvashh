@@ -15,6 +15,8 @@ export function formatSolution(text?: string | null): string {
     .replace(/[\u200b\u200e\u200f\ufeff]/g, "")
     // Symbol-font bullets and list bullets: one style, each on its own line
     .replace(/\s*(?:[●•▪★⁃❖\uf0b7]\ufe0e?)\s*/g, "\n• ")
+    // Raw markdown `# ` list/heading markers scraped from portal -> clean bullet (preserves line count)
+    .replace(/^#+\s+/gm, "• ")
     // Missing space between sentences: "হয়।সুইচ" -> "হয়। সুইচ", "Reforms.প্রশাসনিক" -> "Reforms. প্রশাসনিক"
     .replace(/।([A-Za-z\u0980-\u09FF])/g, "। $1")
     .replace(/([A-Za-z]{2,}\.)([\u0980-\u09FF])/g, "$1 $2")

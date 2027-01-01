@@ -83,16 +83,18 @@ export function BookFigure({ name, alt }: { name: string; alt: string }) {
     }
   }
 
-  // Drag the corner: the new width is saved when the mouse is let go
+  // Drag the corner: the new width is saved when the mouse is let go (2x delta since figure is centered)
   function startResize(e: React.PointerEvent) {
     e.preventDefault();
     e.stopPropagation();
     const start = box.current?.getBoundingClientRect().width ?? STANDARD_WIDTH;
-    const room = box.current?.parentElement?.getBoundingClientRect().width ?? 1200;
+    const room = (box.current?.parentElement?.parentElement?.getBoundingClientRect().width ?? 1200) - (canCrop ? 40 : 0);
     const x0 = e.clientX;
     let w = Math.round(start);
+    let dragged = false;
     const move = (ev: PointerEvent) => {
-      w = Math.round(Math.max(80, Math.min(room, start + ev.clientX - x0)));
+      dragged = true;
+      w = Math.round(Math.max(80, Math.min(Math.max(160, room), start + (ev.clientX - x0) * 2)));
       setLive(w);
     };
     const end = () => {
@@ -100,7 +102,9 @@ export function BookFigure({ name, alt }: { name: string; alt: string }) {
       window.removeEventListener("pointerup", end);
       document.body.style.userSelect = "";
       setLive(null);
-      change({ ...layout, width: w });
+      if (dragged && w !== Math.round(start)) {
+        change({ ...layout, width: w });
+      }
     };
     document.body.style.userSelect = "none";
     window.addEventListener("pointermove", move);
@@ -115,13 +119,14 @@ export function BookFigure({ name, alt }: { name: string; alt: string }) {
       src={src}
       alt={alt}
       loading="lazy"
-      className={`${FRAME} h-auto max-w-full`}
+      draggable={false}
+      className={`${FRAME} h-auto max-w-full select-none`}
       style={width ? { width: `${width}px` } : { maxWidth: `min(100%, ${STANDARD_WIDTH}px)`, maxHeight: STANDARD_HEIGHT, width: "auto" }}
     />
   );
 
-  return (
-    <span ref={box} className="group relative mx-auto block w-fit max-w-full">
+  const figureBox = (
+    <span ref={box} className="group relative inline-block max-w-full align-middle">
       <span
         role="button"
         tabIndex={0}
@@ -145,13 +150,6 @@ export function BookFigure({ name, alt }: { name: string; alt: string }) {
           <span className="mb-0.5 border-b border-border/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
             Picture options
           </span>
-          <button type="button" className={MENU_ITEM} onClick={() => (setMenu(false), change({ ...layout, shift: (layout.shift ?? 0) - 1 }))}>
-            <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" /> Move up one line
-          </button>
-          <button type="button" className={MENU_ITEM} onClick={() => (setMenu(false), change({ ...layout, shift: (layout.shift ?? 0) + 1 }))}>
-            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" /> Move down one line
-          </button>
-          <span className="my-0.5 h-px bg-border/40" />
           <button type="button" className={MENU_ITEM} onClick={() => (setMenu(false), setFull(true))}>
             <Maximize2 className="h-3.5 w-3.5 text-muted-foreground" /> View full screen
           </button>
@@ -165,6 +163,40 @@ export function BookFigure({ name, alt }: { name: string; alt: string }) {
           )}
         </span>
       )}
+    </span>
+  );
+
+  return (
+    <span className="my-2 flex w-full flex-col items-center">
+      <span className="inline-flex max-w-full flex-nowrap items-center gap-2 align-middle">
+        {figureBox}
+        {canCrop && (
+          <span className="flex shrink-0 flex-col gap-1 select-none">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                change({ ...layout, shift: (layout.shift ?? 0) - 1 });
+              }}
+              title="Move up one line"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-zinc-700/60 bg-zinc-900/90 text-zinc-200 shadow-xs transition-all hover:bg-[#881337] hover:text-white active:scale-95 dark:border-zinc-700 dark:bg-zinc-800/90"
+            >
+              <ChevronUp className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                change({ ...layout, shift: (layout.shift ?? 0) + 1 });
+              }}
+              title="Move down one line"
+              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-zinc-700/60 bg-zinc-900/90 text-zinc-200 shadow-xs transition-all hover:bg-[#881337] hover:text-white active:scale-95 dark:border-zinc-700 dark:bg-zinc-800/90"
+            >
+              <ChevronDown className="h-4 w-4" />
+            </button>
+          </span>
+        )}
+      </span>
       {error && <span className="block text-center text-xs font-medium text-rose-600">{error}</span>}
       {editing && createPortal(<CropDialog name={name} alt={alt} src={src} onClose={() => setEditing(false)} />, document.body)}
       {full && createPortal(<FullScreen src={src} alt={alt} crop={crop} onClose={() => setFull(false)} />, document.body)}

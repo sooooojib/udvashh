@@ -274,13 +274,15 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
     };
   }, []);
 
-  // In the order of the topics table, newest exam first inside a topic
+  // In the order of the topics table, newest exam first inside a topic; extra ("Not in any class") always at the end
   const order = new Map(trends.map((t, i) => [t.id, i]));
+  const EXTRA_FILTER = "__extra__";
+  const hasUnlistedExtra = hasTopics && data.questions.some((q) => q.extra && !order.has(q.topic ?? ""));
   const list = data.questions
-    .filter((q) => !topic || q.topic === topic)
+    .filter((q) => (!topic ? true : topic === EXTRA_FILTER ? Boolean(q.extra && !order.has(q.topic ?? "")) : q.topic === topic))
     .sort((a, b) =>
       hasTopics
-        ? (order.get(a.topic ?? "") ?? 99) - (order.get(b.topic ?? "") ?? 99) || (b.exam ?? 0) - (a.exam ?? 0) || a.id - b.id
+        ? Number(!!a.extra) - Number(!!b.extra) || (order.get(a.topic ?? "") ?? 99) - (order.get(b.topic ?? "") ?? 99) || (b.exam ?? 0) - (a.exam ?? 0) || a.id - b.id
         : Number(!!a.extra) - Number(!!b.extra) || a.id - b.id
     );
 
@@ -425,7 +427,13 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
 
         {tab !== "topics" && hasTopics && (
           <div className={cn("no-scrollbar flex shrink-0 gap-6 overflow-x-auto border-b border-border/60 dark:border-[#1F2C34]", sides)}>
-            {[{ id: null, name: "All topics", importance: undefined }, ...trends].map((t) => {
+            {[
+              { id: null as string | null, name: "All topics", importance: undefined },
+              ...trends,
+              ...(hasUnlistedExtra
+                ? [{ id: EXTRA_FILTER as string | null, name: "Not in any class", importance: "None" as const }]
+                : []),
+            ].map((t) => {
               const chosen = topic === t.id;
               return (
                 <button
@@ -443,7 +451,11 @@ export function WrittenQuestionsModal({ data, onClose }: { data: WrittenClassQue
                   {t.importance && <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", DOT_STYLE[t.importance])} />}
                   {t.name}
                   <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                    {t.id ? data.questions.filter((q) => q.topic === t.id).length : data.questions.length}
+                    {t.id === EXTRA_FILTER
+                      ? data.questions.filter((q) => q.extra && !order.has(q.topic ?? "")).length
+                      : t.id
+                      ? data.questions.filter((q) => q.topic === t.id).length
+                      : data.questions.length}
                   </span>
                 </button>
               );
