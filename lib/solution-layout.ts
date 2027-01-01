@@ -53,10 +53,19 @@ export function tableCells(line: string): string[] | null {
 }
 
 function splitLabel(text: string): { label?: string; body: string } {
-  // "ভূমিকা: ..." but not "10:30", a ratio, or a colon deep inside a sentence
-  const m = text.match(/^([^:।|=\\$]{2,42}?)\s?:\s*(?=\S)/);
-  if (m && /[\p{L}\p{M}]{2}/u.test(m[1]) && m[1].trim().split(/\s+/).length <= 6) {
-    return { label: `${m[1].trim()}:`, body: text.slice(m[0].length) };
+  // "ভূমিকা: ..." or "Application Layer: ..." — require whitespace after colon so "10:30", "পৌন:পুনিক", "(স:)" never split
+  const m = text.match(/^([^:ঃ।|=\\$]{2,60}?)\s?([:ঃ])\s+(?=\S)/);
+  if (!m) return { body: text };
+  const label = m[1].trim();
+  // Skip unclosed quotes or unclosed parentheses before the colon
+  const qMatch = label.match(/^(['‘"“])/);
+  if (qMatch) {
+    const close = qMatch[1] === "‘" ? "’" : qMatch[1] === "“" ? "”" : qMatch[1];
+    if (!label.slice(1).includes(close)) return { body: text };
+  }
+  if ((label.match(/\(/g) || []).length > (label.match(/\)/g) || []).length) return { body: text };
+  if (/[\p{L}\p{M}]{2}/u.test(label) && label.split(/\s+/).length <= 7) {
+    return { label: `${label}${m[2]}`, body: text.slice(m[0].length) };
   }
   return { body: text };
 }

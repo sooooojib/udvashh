@@ -233,9 +233,11 @@ function joinBlocks(text: string): string {
 }
 
 /** marks={false} for solutions: no "Marks" badges there */
-// "System Software: ...", "Cache memory এর কাজ:", "নমুনা উত্তর:": a short label (up to five words) ending in a colon at the
-// start of a line is bold. Not option lines "(ক) Chase: Mental", analogies "Cloth :: ?", times "৭:৪৫", links or maths.
-const LABEL_COLON = /^(\s*(?:■\s*)?)([^\s:ঃ*|=\\[(!০-৯0-9][^:ঃ\n*=\\।?|[\]]{0,44}?)\s*([:ঃ])(?=\s|$)/;
+// "System Software: ...", "১. Application Layer: ...", "(ক) প্রথমত: ...", "Cache memory এর কাজ:":
+// a short label (up to 7 words, optionally after a list marker) ending in a colon is bold.
+// Not option lines "(ক) Chase: Mental" (labels={false}), analogies "Cloth :: ?", times "৭:৪৫", links, visarga words, or maths.
+const LABEL_PREFIX = String.raw`\s*(?:■\s+)?(?:(?:[0-9০-৯]{1,2}|[ivx]{1,4}|[a-h]|[ক-ঞ])[.)।]\s+|\((?:[0-9০-৯]{1,2}|[ivx]{1,4}|[a-h]|[ক-ঞ])\)\s+)?`;
+const LABEL_COLON = new RegExp(`^(${LABEL_PREFIX})([^\\s:ঃ*|=\\\\[(!০-৯0-9][^:ঃ\\n*=\\\\।?|[\\]]{0,56}?)\\s*([:ঃ])(?=\\s|$)`);
 function boldLabel(line: string) {
   if (line.includes("::") || line.includes("](fig:")) return line; // analogies; pictures "![চিত্র: ...](fig:...)"
   const m = line.match(LABEL_COLON);
@@ -247,7 +249,9 @@ function boldLabel(line: string) {
     const close = qMatch[1] === "‘" ? "’" : qMatch[1] === "“" ? "”" : qMatch[1];
     if (!label.slice(1).includes(close)) return line;
   }
-  if (label.split(/\s+/).length > 5 || !/[A-Za-z\u0980-\u09E5\u09F0-\u09FF]/.test(label)) return line;
+  // Don't split inside an unclosed parenthesis like "হযরত মুহাম্মদ (স:)"
+  if ((label.match(/\(/g) || []).length > (label.match(/\)/g) || []).length) return line;
+  if (label.split(/\s+/).length > 7 || !/[A-Za-z\u0980-\u09E5\u09F0-\u09FF]/.test(label)) return line;
   return `${m[1]}**${label}${m[3]}**${line.slice(m[0].length)}`;
 }
 

@@ -579,6 +579,35 @@ function BcsPicture({ name, alt, width, height, shown }: { name: string; alt: st
 /** A picture in the book's solution is a line of its own: [pic book-428-1 640x420 | what it shows] */
 const BOOK_PICTURE = /^\[pic (book-\d+-\d) (\d+)x(\d+) \| (.*)\]$/;
 
+const BOOK_LABEL_PREFIX = String.raw`\s*(?:(?:[0-9০-৯]{1,2}|[ivx]{1,4}|[a-h]|[ক-ঞ])[.)।]\s+|\((?:[0-9০-৯]{1,2}|[ivx]{1,4}|[a-h]|[ক-ঞ])\)\s+)?`;
+const BOOK_LABEL_COLON = new RegExp(`^(${BOOK_LABEL_PREFIX})([^\\s:ঃ*|=\\\\[(!০-৯0-9][^:ঃ\\n*=\\\\।?|[\\]$]{0,56}?)\\s*([:ঃ])\\s+(?=\\S)`);
+
+/** Bolds a short "Label:" prefix at the start of a Preli solution line, matching Written & Live Exams. */
+function BookLine({ text }: { text: string }) {
+  if (!text.includes("::")) {
+    const m = text.match(BOOK_LABEL_COLON);
+    if (m) {
+      const label = m[2].trim();
+      const qMatch = label.match(/^(['‘"“])/);
+      const unclosedQuote = qMatch && !label.slice(1).includes(qMatch[1] === "‘" ? "’" : qMatch[1] === "“" ? "”" : qMatch[1]);
+      const unclosedParen = (label.match(/\(/g) || []).length > (label.match(/\)/g) || []).length;
+      if (!unclosedQuote && !unclosedParen && label.split(/\s+/).length <= 7 && /[A-Za-z\u0980-\u09E5\u09F0-\u09FF]/.test(label)) {
+        return (
+          <>
+            {m[1]}
+            <strong className="font-semibold text-foreground">
+              {label}
+              {m[3]}
+            </strong>{" "}
+            <MathText text={text.slice(m[0].length)} />
+          </>
+        );
+      }
+    }
+  }
+  return <MathText text={text} />;
+}
+
 /** The book's solution: one paragraph per line. Lines with the same number of " – " cells in a row are a table. */
 function BookText({ text }: { text: string }) {
   const blocks: { cells: number; lines: string[] }[] = [];
@@ -616,7 +645,7 @@ function BookText({ text }: { text: string }) {
         </table>
       </div>
     ) : (
-      <p key={i}><MathText text={lines[0]} /></p>
+      <p key={i}><BookLine text={lines[0]} /></p>
     );
   });
 }
